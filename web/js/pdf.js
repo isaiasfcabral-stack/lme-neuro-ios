@@ -325,6 +325,93 @@
     });
   }
 
+  /* ---------- Escalas e índices anexos ao LME ---------- */
+  // f = { titulo, fonte, instrucao, paciente, data, medico: {nome, crm, uf}, linhas: [{grupo} | {rot, valor}], resultado, criterio: {status, texto} | null }
+  async function folhaInstrumento(doc, f) {
+    const fn = await doc.embedFont(StandardFonts.Helvetica), fb = await doc.embedFont(StandardFonts.HelveticaBold);
+    const A4 = [595.28, 841.89], M = 50, larg = A4[0] - 2 * M, colV = larg * 0.36;
+    const paginas = []; let pg, y;
+    const nova = () => { pg = doc.addPage(A4); paginas.push(pg); y = A4[1] - M; };
+    const garantir = h => { if (y - h < M + 40) nova(); };
+    const linha = (txt, { fonte = fn, tam = 10, cor = PRETO, x = M, w = larg } = {}) => { for (const l of quebrar(txt, fonte, tam, w)) { garantir(tam + 3); pg.drawText(l, { x, y: y - tam, size: tam, font: fonte, color: cor }); y -= tam + 3; } };
+    nova();
+    linha(f.titulo, { fonte: fb, tam: 13 }); y -= 2;
+    linha(f.fonte, { tam: 8.5, cor: CINZA }); y -= 6;
+    linha(`Paciente: ${f.paciente || ''}`, { fonte: fb, tam: 10.5 });
+    linha(`Data da avaliação: ${f.data || '______ / ______ / __________'}`, { tam: 10 }); y -= 4;
+    if (f.instrucao) { linha(f.instrucao, { tam: 8.5, cor: CINZA }); y -= 4; }
+    pg.drawLine({ start: { x: M, y }, end: { x: M + larg, y }, thickness: .6, color: LINHA }); y -= 8;
+    for (const it of f.linhas) {
+      if (it.grupo) { y -= 4; linha(it.grupo, { fonte: fb, tam: 9.5 }); continue; }
+      const rl = quebrar(it.rot, fn, 9, larg - colV - 10), vl = quebrar(it.valor == null || it.valor === '' ? '—' : String(it.valor), fb, 9, colV);
+      const h = Math.max(rl.length, vl.length) * 12; garantir(h);
+      rl.forEach((l, k) => pg.drawText(l, { x: M, y: y - 9 - k * 12, size: 9, font: fn, color: PRETO }));
+      vl.forEach((l, k) => pg.drawText(l, { x: M + larg - colV, y: y - 9 - k * 12, size: 9, font: fb, color: PRETO }));
+      y -= h + 2;
+      pg.drawLine({ start: { x: M, y: y + 1 }, end: { x: M + larg, y: y + 1 }, thickness: .3, color: rgb(.85, .85, .85) });
+    }
+    y -= 8;
+    if (f.resultado) { garantir(40); linha('Resultado', { fonte: fb, tam: 10.5 }); linha(f.resultado, { fonte: fb, tam: 10.5 }); }
+    if (f.criterio && f.criterio.texto) { y -= 4; linha('Critério do PCDT', { fonte: fb, tam: 9.5 }); linha(f.criterio.texto, { tam: 9.5 }); }
+    garantir(90); y -= 46;
+    pg.drawLine({ start: { x: A4[0] / 2 - 120, y }, end: { x: A4[0] / 2 + 120, y }, thickness: .8, color: PRETO }); y -= 12;
+    const ass = seguro(`${f.medico.nome || ''} · CRM-${f.medico.uf || ''} ${f.medico.crm || ''}`);
+    pg.drawText(ass, { x: (A4[0] - fn.widthOfTextAtSize(ass, 9)) / 2, y, size: 9, font: fn });
+    paginas.forEach((p, i) => {
+      const rod = `Folha gerada pelo LME Pronto para acompanhar o LME. Confira as respostas antes de assinar. Página ${i + 1} de ${paginas.length}.`;
+      p.drawText(seguro(rod), { x: M, y: 26, size: 7.5, font: fn, color: CINZA });
+    });
+  }
+
+  /* ---------- Ficha de Investigação das Hepatites Virais (SINAN), preenchida sobre o formulário oficial ---------- */
+  function bytesB64(b64) { const bin = atob(b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
+  async function fichaSinanHepatites(doc, d) {
+    const base = await PDFDocument.load(bytesB64(window.LME_MODELO_SINAN_HEPATITES));
+    const [p1, p2] = await doc.copyPages(base, [0, 1]); doc.addPage(p1); doc.addPage(p2);
+    const f = await doc.embedFont(StandardFonts.Helvetica);
+    const H = 841;   // altura da página da ficha (coordenadas medidas de cima para baixo)
+    const txt = (pg, s, x, yTopo, tam = 9, larg) => { if (!s) return; let t = seguro(s); while (larg && t.length > 1 && f.widthOfTextAtSize(t, tam) > larg) t = t.slice(0, -1); pg.drawText(t, { x, y: H - yTopo, size: tam, font: f, color: PRETO }); };
+    // células de dígitos: limites das células medidos na ficha oficial
+    const cel = (pg, s, limites, yTopo, tam = 9, letras = false) => { const dg = String(s || '').replace(letras ? /[^A-Za-z0-9]/g : /\D/g, ''); for (let i = 0; i < dg.length && i < limites.length - 1; i++) { const cx = (limites[i] + limites[i + 1]) / 2; pg.drawText(dg[i], { x: cx - f.widthOfTextAtSize(dg[i], tam) / 2, y: H - yTopo, size: tam, font: f, color: PRETO }); } };
+    const caixa = (pg, s, x0, yTopo) => { if (s == null || s === '') return; const t = String(s); const tam = t.length > 1 ? 7 : 9; pg.drawText(t, { x: x0 + 5.4 - f.widthOfTextAtSize(t, tam) / 2, y: H - yTopo, size: tam, font: f, color: PRETO }); };
+    const DATA = { not: [442.2, 456.6, 472.2, 485.4, 500.6, 514.2, 528.6, 543.0, 557.4], sint: [441.0, 455.4, 471.4, 484.2, 499.8, 513.0, 527.4, 541.9, 556.3], nasc: [444.6, 459.0, 474.2, 487.9, 504.0, 516.7, 531.1, 545.5, 559.9], invest: [56.9, 71.3, 87.4, 100.2, 115.7, 129.0, 143.4, 157.9, 172.3] };
+    const passo = (x0, n, p) => Array.from({ length: n + 1 }, (_, i) => +(x0 + i * p).toFixed(1));
+    // 3 a 7: notificação
+    cel(p1, d.dataNot, DATA.not, 288);
+    cel(p1, d.ufNot, [52.5, 65.0, 77.5], 320, 9, true);
+    txt(p1, d.munNot, 95, 318, 9, 380);
+    cel(p1, d.ibgeNot, passo(475.9, 6, 14.47), 321);
+    txt(p1, d.unidade, 66, 346, 8.5, 265);
+    cel(p1, d.cnes, passo(334.2, 7, 14.47), 350);
+    cel(p1, d.dataSint, DATA.sint, 348);
+    // 8 a 16: paciente
+    txt(p1, d.nome, 67, 374, 10, 370);
+    cel(p1, d.nasc, DATA.nasc, 377);
+    if (d.idade != null) { cel(p1, String(d.idade), [60.6, 74.3, 88.0, 101.7].slice(String(d.idade).length === 3 ? 0 : 1), 408); caixa(p1, '4', 108.2, 397.4); }
+    caixa(p1, d.sexo, 230.8, 390.7); caixa(p1, d.gestante, 425.3, 390.8); caixa(p1, d.raca, 550.4, 391.5); caixa(p1, d.escol, 550.8, 420.6);
+    cel(p1, d.cns, passo(51.05, 15, 11.457), 469, 8.5);
+    txt(p1, d.mae, 246, 467, 9, 310);
+    // 17 a 29: residência
+    cel(p1, d.ufRes, [52.5, 65.6, 78.7], 496, 9, true);
+    txt(p1, d.munRes, 95, 494, 9, 225);
+    cel(p1, d.ibgeRes, passo(322.8, 6, 14.47), 500);
+    txt(p1, d.bairro, 67, 519, 8.5, 130); txt(p1, d.logradouro, 206, 519, 8.5, 245);
+    txt(p1, d.numero, 67, 544, 8.5, 48); txt(p1, d.complemento, 121, 544, 8.5, 260);
+    // CEP: cinco células antes do hífen impresso e três depois
+    String(d.cep || '').replace(/\D/g, '').slice(0, 8).split('').forEach((c, i) => { const cx = [460, 474.6, 489, 503.5, 515.5, 529.5, 542.4, 556.9][i]; p1.drawText(c, { x: cx - f.widthOfTextAtSize(c, 9) / 2, y: H - 575, size: 9, font: f, color: PRETO }); });
+    // telefone: DDD + 8 dígitos cabem nas células; celular com 9 dígitos vai por extenso acima das células
+    { const t = String(d.telefone || '').replace(/\D/g, ''); if (t.length && t.length <= 10) cel(p1, t, passo(51.5, 10, 14.47), 598); else txt(p1, d.telefone, 56, 591, 8); }
+    caixa(p1, d.zona, 331.5, 585);
+    // 31: data da investigação
+    cel(p1, d.dataInvest, DATA.invest, 652);
+    // página 2: conclusão e investigador
+    caixa(p2, d.forma, 352.5, 493.3);
+    if (d.etio) { caixa(p2, d.etio[0], 542.9, 492.5); caixa(p2, d.etio[1], 554.1, 492.5); }
+    txt(p2, d.unidadeInvest, 64, 767, 8.5, 390);
+    cel(p2, d.cnes, passo(459.5, 7, 14.44), 776);
+    txt(p2, d.investigador, 62, 800, 9, 195); txt(p2, 'Médico(a)', 263, 800, 9);
+  }
+
   /* ---------- pacote ---------- */
   // conjunto = { lme: dadosLME, receitas: [{tipo:'simples'|'especial', itens, justificativa}], ter: {texto, dados, meta} | null }
   async function gerarPacote(p) {
@@ -344,10 +431,15 @@
         const t = await PDFDocument.create(); await termo(t, p.ter.texto, p.ter.dados, p.ter.meta);
         (await final.copyPages(t, t.getPageIndices())).forEach(x => final.addPage(x));
       }
+      if (v === 0 && p.anexos && p.anexos.length) {
+        const a = await PDFDocument.create();
+        for (const x of p.anexos) { if (x.tipo === 'sinan-hepatites') await fichaSinanHepatites(a, x.dados); else await folhaInstrumento(a, x); }
+        (await final.copyPages(a, a.getPageIndices())).forEach(x => final.addPage(x));
+      }
     }
     final.setTitle(seguro('LME - ' + (p.lme.paciente || 'paciente'))); final.setProducer('LME Pronto'); final.setCreator('LME Pronto');
     return await final.save();
   }
 
-  window.LMEPDF = { gerarPacote, extenso, seguro, preencherTer, paragrafos };
+  window.LMEPDF = { gerarPacote, extenso, seguro, preencherTer, paragrafos, folhaInstrumento, fichaSinanHepatites };
 })();

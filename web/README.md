@@ -18,6 +18,7 @@ Para compartilhar o PDF pelo app nativo, o JavaScript procura a ponte `window.we
    - **Anamnese.** É o único texto livre. Cada texto fica salvo como modelo para o diagnóstico e para o medicamento e aparece como opção nas próximas guias. Nos PCDTs estruturados (por enquanto, Alzheimer), o app pergunta os dados exigidos (MEEM, escolaridade, CDR, neuroimagem), confere as faixas do protocolo e monta o texto.
    - **Dados do paciente para o LME.** Mãe, peso, altura, capacidade, raça/cor, documento e contatos. O endereço é pedido só quando há receita de controle especial.
    - **Emissão.** Com a data de hoje ou sem data. Sem data, é possível gerar 2 ou 3 conjuntos de LME e receita para os semestres seguintes.
+   - **Escalas e fichas do PCDT.** Quando o diagnóstico e o medicamento pedem uma escala, um índice ou uma ficha (por exemplo, MEEM e CDR no Alzheimer, LANSS e EVA na dor crônica, BASDAI e ASDAS nos biológicos da espondilite, ficha do SINAN nas hepatites), o app mostra o item, abre uma tela de preenchimento, calcula o escore, confere com o critério do PCDT e anexa a folha preenchida ao PDF. O MEEM e o CDR preenchidos alimentam a conferência estruturada do Alzheimer. O catálogo completo está em `../PRE-REQUISITOS-LME.md`.
 3. **Guia pronta.** O app gera o PDF, salva a guia no histórico e mostra o que o PCDT exige (exames, escalas, Termo).
 4. **Paciente que voltou.** Na tela inicial, o médico busca pelo nome, abre as guias anteriores e toca em "Repetir esta guia".
 
@@ -43,8 +44,10 @@ js/pdf-lib.min.js    biblioteca pdf-lib 1.17.1 (local, para funcionar offline)
 dados/medicamentos.js  363 apresentações do CEAF (SIGTAP 06.04), CIDs aceitos, limites mensais e controle especial
 dados/pcdts.js         108 PCDTs ligados aos medicamentos: portaria, seções literais, termos citados e texto do Termo
 dados/curados.js       conteúdo estruturado por PCDT (Alzheimer)
+dados/instrumentos.js  escalas, índices e fichas exigidos por PCDT, com o cálculo e o critério de cada um
+dados/modelo-sinan.js  Ficha de Investigação das Hepatites Virais do SINAN, em base64
 dados/modelo-lme.js    formulário oficial do LME (6 meses), em base64
-modelo/                PDF oficial, mapa de campos, listas da Portaria 344 extraídas da RDC 999/2025
+modelo/                PDF oficial do LME e ficha do SINAN, mapa de campos, listas da Portaria 344 extraídas da RDC 999/2025
 scripts/               scripts que geram os dados (ver abaixo)
 ```
 

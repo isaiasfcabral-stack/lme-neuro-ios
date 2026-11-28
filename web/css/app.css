@@ -192,6 +192,7 @@ details.secao > .dentro { padding: 0 16px 16px; }
 .marca.obrigatorio { background: var(--erro-suave); color: var(--erro); }
 .marca.criterio_medico { background: var(--acento-suave); color: var(--acento); }
 .marca.condicional, .marca.monitoramento { background: var(--alerta-suave); color: var(--alerta); }
+.marca.feito { background: var(--ok-suave); color: var(--ok); }
 
 .resumo dt { font-size: 13px; color: var(--texto-3); margin-top: 10px; }
 .resumo dd { margin: 2px 0 0; }
