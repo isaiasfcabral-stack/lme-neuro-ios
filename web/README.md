@@ -1,4 +1,4 @@
-# LME FÃ¡cil
+# LME Pronto
 
 App para emitir a guia do Componente Especializado da Assistência Farmacêutica (CEAF): o LME no formulário oficial do Ministério da Saúde (modelo de 6 meses), o receituário que acompanha a guia e o Termo de Esclarecimento e Responsabilidade do PCDT, num único PDF. Funciona sem internet. Todos os dados ficam no aparelho.
 

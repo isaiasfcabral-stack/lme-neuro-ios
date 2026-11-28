@@ -1,8 +1,8 @@
 {
-  "name": "lme-facil",
+  "name": "lme-pronto",
   "version": "1.0.0",
   "private": true,
-  "description": "LME FÃ¡cil: guia do Componente Especializado (LME, receituário e Termo do PCDT)",
+  "description": "LME Pronto: guia do Componente Especializado (LME, receituário e Termo do PCDT)",
   "scripts": {
     "web": "node scripts/copiar-web.js",
     "sync": "npm run web && npx cap sync ios",

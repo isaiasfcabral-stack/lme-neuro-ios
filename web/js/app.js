@@ -1,4 +1,4 @@
-/* LME FÃ¡cil — guia do Componente Especializado (LME + receituário) em um único formulário.
+/* LME Pronto — guia do Componente Especializado (LME + receituário) em um único formulário.
    Funciona offline. Os dados ficam somente neste aparelho. */
 (function () {
   'use strict';
@@ -239,7 +239,7 @@
     const temRasc = R && (R.paciente.nome || R.cid || R.meds.length);
     const recentes = guias.slice(-8).reverse();
     return {
-      titulo: 'LME FÃ¡cil', raiz: true,
+      titulo: 'LME Pronto', raiz: true,
       html: `<div class="titulo-grande">Guias do Componente Especializado</div>
         <p class="subtitulo">LME no modelo oficial, com o receituário pronto e as exigências do PCDT.</p>
         ${!perfilOk() ? `<div class="aviso info"><b>Cadastre-se uma vez.</b> Nome completo, CRM, RQE, endereço do consultório, CNS e CNES entram em todas as guias e receitas. <button class="link" data-ir="perfil">Fazer cadastro</button></div>` : ''}

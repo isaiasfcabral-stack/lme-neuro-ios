@@ -1,11 +1,11 @@
 {
   "appId": "br.com.tavaresti.lmefacil",
-  "appName": "LME FÃ¡cil",
+  "appName": "LME Pronto",
   "webDir": "www",
   "ios": {
     "contentInset": "never",
     "backgroundColor": "#f2f2f7",
     "limitsNavigationsToAppBoundDomains": false,
-    "scheme": "LME FÃ¡cil"
+    "scheme": "LME Pronto"
   }
 }
