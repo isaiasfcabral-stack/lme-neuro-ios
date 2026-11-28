@@ -345,7 +345,7 @@
         (await final.copyPages(t, t.getPageIndices())).forEach(x => final.addPage(x));
       }
     }
-    final.setTitle(seguro('LME - ' + (p.lme.paciente || 'paciente'))); final.setProducer('LME Neuro'); final.setCreator('LME Neuro');
+    final.setTitle(seguro('LME - ' + (p.lme.paciente || 'paciente'))); final.setProducer('LME FÃ¡cil'); final.setCreator('LME FÃ¡cil');
     return await final.save();
   }
 

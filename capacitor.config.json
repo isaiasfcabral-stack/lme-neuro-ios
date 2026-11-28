@@ -1,11 +1,11 @@
 {
-  "appId": "br.com.tavaresti.lmeneuro",
-  "appName": "LME Neuro",
+  "appId": "br.com.tavaresti.lmefacil",
+  "appName": "LME FÃ¡cil",
   "webDir": "www",
   "ios": {
     "contentInset": "never",
     "backgroundColor": "#f2f2f7",
     "limitsNavigationsToAppBoundDomains": false,
-    "scheme": "LME Neuro"
+    "scheme": "LME FÃ¡cil"
   }
 }

@@ -1,8 +1,8 @@
 {
-  "name": "lme-neuro",
+  "name": "lme-facil",
   "version": "1.0.0",
   "private": true,
-  "description": "LME Neuro: guia do Componente Especializado (LME, receituário e Termo do PCDT)",
+  "description": "LME FÃ¡cil: guia do Componente Especializado (LME, receituário e Termo do PCDT)",
   "scripts": {
     "web": "node scripts/copiar-web.js",
     "sync": "npm run web && npx cap sync ios",
