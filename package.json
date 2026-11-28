@@ -1,0 +1,20 @@
+{
+  "name": "lme-neuro",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LME Neuro: guia do Componente Especializado (LME, receituário e Termo do PCDT)",
+  "scripts": {
+    "web": "node scripts/copiar-web.js",
+    "sync": "npm run web && npx cap sync ios",
+    "icones": "npx @capacitor/assets generate --ios --iconBackgroundColor '#0a66c2' --iconBackgroundColorDark '#0a66c2'"
+  },
+  "dependencies": {
+    "@capacitor/core": "7.6.10",
+    "@capacitor/ios": "7.6.10",
+    "@capacitor/filesystem": "7.1.9",
+    "@capacitor/share": "7.0.4"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "7.6.10"
+  }
+}

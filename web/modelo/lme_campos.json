@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "modelo": "LME nacional — Solicitação de medicamento(s), 6 meses (formulário preenchível do Ministério da Saúde)",
+  "observacoes": [
+    "Campos com sinalizador de anotação 6 (oculto + imprimir) só aparecem quando ativados; ao preencher, mudar o sinalizador para 4 (imprimir).",
+    "Widgets com sinalizador 0 (barra OPÇÕES, aviso do Acrobat e suporte) não são impressos e devem ser removidos do PDF gerado.",
+    "Os medicamentos vão nos combos editáveis 'Selecao med N', que aceitam texto livre; os campos 'medN' ficam ocultos."
+  ],
+  "campos": {
+    "1_cnes": {"pdf": "CNES", "maxLen": 7, "formato": "somente dígitos"},
+    "2_estabelecimento": {"pdf": "Nome do estabelecimento de saúde"},
+    "3_paciente_nome": {"pdf": "Nome do paciente", "obrigatorio": true},
+    "4_mae_nome": {"pdf": "Nome da mãe do paciente", "obrigatorio": true},
+    "5_peso_kg": {"pdf": "Peso", "maxLen": 3, "obrigatorio": true, "formato": "inteiro"},
+    "6_altura_cm": {"pdf": "Altura", "maxLen": 3, "obrigatorio": true, "formato": "inteiro"},
+    "7_medicamentos": {"linhas": 6, "pdf": ["Selecao med 1", "Selecao med 2", "Selecao med 3", "Selecao med 4", "Selecao med 5", "Selecao med 6"], "obrigatorio": true},
+    "8_quantidades": {
+      "maxLen": 4,
+      "obrigatorio": true,
+      "grade": [
+        ["Text6",   "Text7",   "Text8",   "Text6a",  "Text7a",  "Text8a"],
+        ["Text10",  "Text11",  "Text12",  "Text10a", "Text11a", "Text12a"],
+        ["Text14",  "Text15",  "Text16",  "Text14a", "Text15a", "Text16a"],
+        ["Text18",  "Text19",  "Text20",  "Text6b",  "Text7b",  "Text8b"],
+        ["Text22",  "Text23",  "Text24",  "Text10b", "Text11b", "Text12b"],
+        ["Text22a", "Text23a", "Text24a", "Text14b", "Text15b", "Text16b"]
+      ],
+      "nota": "grade[linha][mês], linhas 1–6 e meses 1º–6º"
+    },
+    "9_cid": {"pdf": "CID", "maxLen": 5, "obrigatorio": true, "formato": "X99.9"},
+    "10_diagnostico": {"pdf": "Diagnóstico"},
+    "11_anamnese": {"pdf": "Anamnese", "obrigatorio": true, "multilinha": true},
+    "12_tratamento_previo": {"pdf": "Tratamentos prévios?", "obrigatorio": true, "estados": {"nao": "1", "sim": "0"}, "relato": {"pdf": "tratamentos prévios", "mostrarQuando": "sim"}},
+    "13_incapaz": {"pdf": "Incapaz?", "obrigatorio": true, "estados": {"nao": "0", "sim": "1"}, "responsavel": {"pdf": "Nome do Responsável", "mostrarQuando": "sim"}},
+    "14_medico_nome": {"pdf": "Text46", "obrigatorio": true, "perfil": true},
+    "15_medico_cns": {"pdf": "TextCNS", "maxLen": 19, "obrigatorio": true, "formato": "999.9999.9999.9999", "perfil": true},
+    "16_data": {"pdf": "Today", "maxLen": 10, "obrigatorio": true, "formato": "dd/mm/aaaa"},
+    "17_assinatura_medico": {"manual": true},
+    "18_preenchido_por": {"pdf": "dados complementares", "obrigatorio": true, "estados": {"paciente": "0", "mae": "1", "responsavel": "2", "medico": "3", "outro": "4"}, "outroNome": {"pdf": "Nome do preencher", "mostrarQuando": "outro"}, "outroCpf": {"pdf": "CPF preencher", "mostrarQuando": "outro", "formato": "999.999.999-99"}},
+    "19_raca_cor": {"pdf": "Radio Button1", "obrigatorio": true, "estados": {"branca": "0", "amarela": "1", "preta": "2", "indigena": "3", "parda": "4", "sem_informacao": "5"}, "etnia": {"pdf": "Etnia", "mostrarQuando": "indigena"}},
+    "20_telefones": {"pdf": ["Telefone I", "Telefone II"], "maxLen": 15},
+    "21_documento": {"pdf": "Documentos", "estados": {"cpf": "CPF", "cns": "CNS"}, "cpf": {"pdf": "Text25a", "formato": "999.999.999-99", "mostrarQuando": "cpf", "ocultar": "Text25b"}, "cns": {"pdf": "Text25b", "formato": "999.9999.9999.9999", "mostrarQuando": "cns", "ocultar": "Text25a"}},
+    "22_email": {"pdf": "email"},
+    "23_assinatura_responsavel": {"manual": true}
+  },
+  "remover": ["MENU", "Salvar como", "Limpar todos os campos digitados no LME", "Limpar somente os dados do paciente mantendo as informações de quem preencheu o LME", "PCDT publicados em versão final pelo Ministério da Saúde", "Busca CNES", "Text2", "Digitar manualmente", "Listar medicamentos", "Hoje", "suporte"]
+}

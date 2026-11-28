@@ -1,0 +1,11 @@
+{
+  "appId": "br.com.tavaressolucoes.lmeneuro",
+  "appName": "LME Neuro",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#f2f2f7",
+    "limitsNavigationsToAppBoundDomains": false,
+    "scheme": "LME Neuro"
+  }
+}

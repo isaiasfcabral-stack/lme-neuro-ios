@@ -1,0 +1,722 @@
+{
+ "0604030045": {
+  "nome": "Pramipexol 0,125 mg (comprimido)",
+  "listas": [
+   [
+    "C1",
+    "Pramipexol"
+   ]
+  ]
+ },
+ "0604030053": {
+  "nome": "Pramipexol 0,25 mg (comprimido)",
+  "listas": [
+   [
+    "C1",
+    "Pramipexol"
+   ]
+  ]
+ },
+ "0604030061": {
+  "nome": "Pramipexol 1 mg (comprimido)",
+  "listas": [
+   [
+    "C1",
+    "Pramipexol"
+   ]
+  ]
+ },
+ "0604050011": {
+  "nome": "Codeína 3 mg/mL solução oral (frasco de 120 mL)",
+  "listas": [
+   [
+    "A2",
+    "Codeína"
+   ]
+  ]
+ },
+ "0604050020": {
+  "nome": "Codeina 30 mg/ml (por ampola de 2 ml)",
+  "listas": [
+   [
+    "A2",
+    "Codeína"
+   ]
+  ]
+ },
+ "0604050038": {
+  "nome": "Codeina 30 mg (por comprimido)",
+  "listas": [
+   [
+    "A2",
+    "Codeína"
+   ]
+  ]
+ },
+ "0604050046": {
+  "nome": "Codeína 60 mg (comprimido)",
+  "listas": [
+   [
+    "A2",
+    "Codeína"
+   ]
+  ]
+ },
+ "0604050054": {
+  "nome": "Morfina 10 mg/ml (por ampola de 1 ml)",
+  "listas": [
+   [
+    "A1",
+    "Morfina"
+   ]
+  ]
+ },
+ "0604050062": {
+  "nome": "Morfina 10 mg/ml solucao oral (por frasco de 60 ml)",
+  "listas": [
+   [
+    "A1",
+    "Morfina"
+   ]
+  ]
+ },
+ "0604050070": {
+  "nome": "Morfina 10 mg (por comprimido)",
+  "listas": [
+   [
+    "A1",
+    "Morfina"
+   ]
+  ]
+ },
+ "0604050089": {
+  "nome": "Morfina 30 mg (por comprimido)",
+  "listas": [
+   [
+    "A1",
+    "Morfina"
+   ]
+  ]
+ },
+ "0604050097": {
+  "nome": "Morfina de liberacao controlada 30 mg (por capsula)",
+  "listas": [
+   [
+    "A1",
+    "Morfina"
+   ]
+  ]
+ },
+ "0604050100": {
+  "nome": "Morfina de liberação controlada 60 mg (cápsula)",
+  "listas": [
+   [
+    "A1",
+    "Morfina"
+   ]
+  ]
+ },
+ "0604050119": {
+  "nome": "Morfina de liberação controlada 100 mg (cápsula)",
+  "listas": [
+   [
+    "A1",
+    "Morfina"
+   ]
+  ]
+ },
+ "0604070012": {
+  "nome": "Triexifenidil 5 mg (comprimido)",
+  "listas": [
+   [
+    "B1",
+    "Triexifenidil"
+   ]
+  ]
+ },
+ "0604130015": {
+  "nome": "Donepezila 5 mg (comprimido)",
+  "listas": [
+   [
+    "C1",
+    "Donepezila"
+   ]
+  ]
+ },
+ "0604130023": {
+  "nome": "Donepezila 10 mg (comprimido)",
+  "listas": [
+   [
+    "C1",
+    "Donepezila"
+   ]
+  ]
+ },
+ "0604130031": {
+  "nome": "Galantamina 8 mg (cápsula de liberação prolongada)",
+  "listas": [
+   [
+    "C1",
+    "Galantamina"
+   ]
+  ]
+ },
+ "0604130040": {
+  "nome": "Galantamina 16 mg (cápsula de liberação prolongada)",
+  "listas": [
+   [
+    "C1",
+    "Galantamina"
+   ]
+  ]
+ },
+ "0604130058": {
+  "nome": "Galantamina 24 mg (cápsula de liberação prolongada)",
+  "listas": [
+   [
+    "C1",
+    "Galantamina"
+   ]
+  ]
+ },
+ "0604130066": {
+  "nome": "Rivastigmina 1,5 mg (cápsula)",
+  "listas": [
+   [
+    "C1",
+    "Rivastigmina"
+   ]
+  ]
+ },
+ "0604130074": {
+  "nome": "Rivastigmina 2,0 mg/mL solução oral (frasco de 120 mL)",
+  "listas": [
+   [
+    "C1",
+    "Rivastigmina"
+   ]
+  ]
+ },
+ "0604130082": {
+  "nome": "Rivastigmina 3 mg (cápsula)",
+  "listas": [
+   [
+    "C1",
+    "Rivastigmina"
+   ]
+  ]
+ },
+ "0604130090": {
+  "nome": "Rivastigmina 4,5 mg (cápsula)",
+  "listas": [
+   [
+    "C1",
+    "Rivastigmina"
+   ]
+  ]
+ },
+ "0604130104": {
+  "nome": "Rivastigmina 6 mg (cápsula)",
+  "listas": [
+   [
+    "C1",
+    "Rivastigmina"
+   ]
+  ]
+ },
+ "0604130120": {
+  "nome": "Rivastigmina 9 mg (adesivo transdérmico)",
+  "listas": [
+   [
+    "C1",
+    "Rivastigmina"
+   ]
+  ]
+ },
+ "0604130139": {
+  "nome": "Rivastigmina 18 mg (adesivo transdérmico)",
+  "listas": [
+   [
+    "C1",
+    "Rivastigmina"
+   ]
+  ]
+ },
+ "0604150016": {
+  "nome": "Primidona 100 mg (comprimido)",
+  "listas": [
+   [
+    "C1",
+    "Primidona"
+   ]
+  ]
+ },
+ "0604150024": {
+  "nome": "Primidona 250 mg (comprimido)",
+  "listas": [
+   [
+    "C1",
+    "Primidona"
+   ]
+  ]
+ },
+ "0604180012": {
+  "nome": "Clobazam 10 mg (comprimido)",
+  "listas": [
+   [
+    "B1",
+    "Clobazam"
+   ]
+  ]
+ },
+ "0604180020": {
+  "nome": "Clobazam 20 mg (comprimido)",
+  "listas": [
+   [
+    "B1",
+    "Clobazam"
+   ]
+  ]
+ },
+ "0604190018": {
+  "nome": "Vigabatrina 500 mg (comprimido)",
+  "listas": [
+   [
+    "C1",
+    "Vigabatrina"
+   ]
+  ]
+ },
+ "0604200013": {
+  "nome": "Amantadina 100 mg (comprimido)",
+  "listas": [
+   [
+    "C1",
+    "Amantadina"
+   ]
+  ]
+ },
+ "0604210019": {
+  "nome": "Ziprasidona 40 mg (cápsula)",
+  "listas": [
+   [
+    "C1",
+    "Ziprasidona"
+   ]
+  ]
+ },
+ "0604210027": {
+  "nome": "Ziprasidona 80 mg (cápsula)",
+  "listas": [
+   [
+    "C1",
+    "Ziprasidona"
+   ]
+  ]
+ },
+ "0604220014": {
+  "nome": "Etossuximida 50 mg/mL (frasco de 120mL)",
+  "listas": [
+   [
+    "C1",
+    "Etossuximida"
+   ]
+  ]
+ },
+ "0604230010": {
+  "nome": "Olanzapina 5 mg (comprimido)",
+  "listas": [
+   [
+    "C1",
+    "Olanzapina"
+   ]
+  ]
+ },
+ "0604230028": {
+  "nome": "Olanzapina 10 mg (comprimido)",
+  "listas": [
+   [
+    "C1",
+    "Olanzapina"
+   ]
+  ]
+ },
+ "0604230036": {
+  "nome": "Quetiapina 25 mg (comprimido)",
+  "listas": [
+   [
+    "C1",
+    "Quetiapina"
+   ]
+  ]
+ },
+ "0604230044": {
+  "nome": "Quetiapina 100 mg (comprimido)",
+  "listas": [
+   [
+    "C1",
+    "Quetiapina"
+   ]
+  ]
+ },
+ "0604230052": {
+  "nome": "Quetiapina 200 mg (comprimido)",
+  "listas": [
+   [
+    "C1",
+    "Quetiapina"
+   ]
+  ]
+ },
+ "0604230060": {
+  "nome": "Quetiapina 300 mg (comprimido)",
+  "listas": [
+   [
+    "C1",
+    "Quetiapina"
+   ]
+  ]
+ },
+ "0604230079": {
+  "nome": "Clozapina 25 mg (comprimido)",
+  "listas": [
+   [
+    "C1",
+    "Clozapina"
+   ]
+  ]
+ },
+ "0604230087": {
+  "nome": "Clozapina 100 mg (comprimido)",
+  "listas": [
+   [
+    "C1",
+    "Clozapina"
+   ]
+  ]
+ },
+ "0604320043": {
+  "nome": "Leflunomida 20 mg (comprimido)",
+  "listas": [
+   [
+    "C1",
+    "Leflunomida"
+   ]
+  ]
+ },
+ "0604370016": {
+  "nome": "Selegilina 5 mg (comprimido)",
+  "listas": [
+   [
+    "C1",
+    "Selegilina"
+   ]
+  ]
+ },
+ "0604370024": {
+  "nome": "Selegilina 10 mg (drágea ou comprimido)",
+  "listas": [
+   [
+    "C1",
+    "Selegilina"
+   ]
+  ]
+ },
+ "0604370032": {
+  "nome": "Rasagilina 1 mg (por comprimido)",
+  "listas": [
+   [
+    "C1",
+    "Rasagilina"
+   ]
+  ]
+ },
+ "0604410018": {
+  "nome": "Metadona 5 mg (comprimido)",
+  "listas": [
+   [
+    "A1",
+    "Metadona"
+   ]
+  ]
+ },
+ "0604410026": {
+  "nome": "Metadona 10 mg (por comprimido)",
+  "listas": [
+   [
+    "A1",
+    "Metadona"
+   ]
+  ]
+ },
+ "0604410034": {
+  "nome": "Metadona 10 mg/ml injetavel (por ampola de 1 ml)",
+  "listas": [
+   [
+    "A1",
+    "Metadona"
+   ]
+  ]
+ },
+ "0604490011": {
+  "nome": "Entacapona 200 mg (comprimido)",
+  "listas": [
+   [
+    "C1",
+    "Entacapona"
+   ]
+  ]
+ },
+ "0604490020": {
+  "nome": "Tolcapona 100 mg (comprimido)",
+  "listas": [
+   [
+    "C1",
+    "Tolcapona"
+   ]
+  ]
+ },
+ "0604500017": {
+  "nome": "Gabapentina 300 mg (cápsula)",
+  "listas": [
+   [
+    "C1",
+    "Gabapentina"
+   ]
+  ]
+ },
+ "0604500025": {
+  "nome": "Gabapentina 400 mg (cápsula)",
+  "listas": [
+   [
+    "C1",
+    "Gabapentina"
+   ]
+  ]
+ },
+ "0604500033": {
+  "nome": "Lamotrigina 25 mg (comprimido)",
+  "listas": [
+   [
+    "C1",
+    "Lamotrigina"
+   ]
+  ]
+ },
+ "0604500041": {
+  "nome": "Lamotrigina 50 mg (comprimido)",
+  "listas": [
+   [
+    "C1",
+    "Lamotrigina"
+   ]
+  ]
+ },
+ "0604500050": {
+  "nome": "Lamotrigina 100 mg (comprimido)",
+  "listas": [
+   [
+    "C1",
+    "Lamotrigina"
+   ]
+  ]
+ },
+ "0604500068": {
+  "nome": "Topiramato 25 mg (comprimido)",
+  "listas": [
+   [
+    "C1",
+    "Topiramato"
+   ]
+  ]
+ },
+ "0604500076": {
+  "nome": "Topiramato 50 mg (comprimido)",
+  "listas": [
+   [
+    "C1",
+    "Topiramato"
+   ]
+  ]
+ },
+ "0604500084": {
+  "nome": "Topiramato 100 mg (comprimido)",
+  "listas": [
+   [
+    "C1",
+    "Topiramato"
+   ]
+  ]
+ },
+ "0604500092": {
+  "nome": "Levetiracetam 100 mg /ml solução oral (por frasco de 150 ml)",
+  "listas": [
+   [
+    "C1",
+    "Levetiracetam"
+   ]
+  ]
+ },
+ "0604500106": {
+  "nome": "Levetiracetam 250 mg (por comprimido)",
+  "listas": [
+   [
+    "C1",
+    "Levetiracetam"
+   ]
+  ]
+ },
+ "0604500114": {
+  "nome": "Levetiracetam 750 mg (por comprimido)",
+  "listas": [
+   [
+    "C1",
+    "Levetiracetam"
+   ]
+  ]
+ },
+ "0604500122": {
+  "nome": "Levetiracetam 100 mg/ml solução oral (por frasco de 100 ml)",
+  "listas": [
+   [
+    "C1",
+    "Levetiracetam"
+   ]
+  ]
+ },
+ "0604500130": {
+  "nome": "Levetiracetam 500 mg (por comprimido)",
+  "listas": [
+   [
+    "C1",
+    "Levetiracetam"
+   ]
+  ]
+ },
+ "0604500149": {
+  "nome": "Levetiracetam 1000 mg (por comprimido)",
+  "listas": [
+   [
+    "C1",
+    "Levetiracetam"
+   ]
+  ]
+ },
+ "0604510012": {
+  "nome": "Risperidona 1 mg (por comprimido)",
+  "listas": [
+   [
+    "C1",
+    "Risperidona"
+   ]
+  ]
+ },
+ "0604510020": {
+  "nome": "Risperidona 2 mg (comprimido)",
+  "listas": [
+   [
+    "C1",
+    "Risperidona"
+   ]
+  ]
+ },
+ "0604510039": {
+  "nome": "Risperidona 3 mg (comprimido)",
+  "listas": [
+   [
+    "C1",
+    "Risperidona"
+   ]
+  ]
+ },
+ "0604510047": {
+  "nome": "Risperidona 1,0 mg/ml solução oral (por frasco de 30 ml)",
+  "listas": [
+   [
+    "C1",
+    "Risperidona"
+   ]
+  ]
+ },
+ "0604540043": {
+  "nome": "Teriflunomida 14 mg (comprimido)",
+  "listas": [
+   [
+    "C1",
+    "Teriflunomida"
+   ]
+  ]
+ },
+ "0604540078": {
+  "nome": "Cloridrato de memantina 10 mg (comprimido)",
+  "listas": [
+   [
+    "C1",
+    "Memantina"
+   ]
+  ]
+ },
+ "0604590016": {
+  "nome": "Isotretinoína 10 mg (cápsula)",
+  "listas": [
+   [
+    "C2",
+    "Isotretinoína"
+   ]
+  ]
+ },
+ "0604590024": {
+  "nome": "Isotretinoína 20 mg (cápsula)",
+  "listas": [
+   [
+    "C2",
+    "Isotretinoína"
+   ]
+  ]
+ },
+ "0604600011": {
+  "nome": "Acitretina 10 mg (cápsula)",
+  "listas": [
+   [
+    "C2",
+    "Acitretina"
+   ]
+  ]
+ },
+ "0604600020": {
+  "nome": "Acitretina 25 mg (cápsula)",
+  "listas": [
+   [
+    "C2",
+    "Acitretina"
+   ]
+  ]
+ },
+ "0604610017": {
+  "nome": "Somatropina 4 UI injetável (frasco-ampola)",
+  "listas": [
+   [
+    "C5",
+    "Somatropina (hormônio do crescimento humano)"
+   ]
+  ]
+ },
+ "0604610025": {
+  "nome": "Somatropina 12 UI injetável (frasco-ampola)",
+  "listas": [
+   [
+    "C5",
+    "Somatropina (hormônio do crescimento humano)"
+   ]
+  ]
+ },
+ "0604610033": {
+  "nome": "Somatropina 16 UI injetàvel (por frasco ampola)",
+  "listas": [
+   [
+    "C5",
+    "Somatropina (hormônio do crescimento humano)"
+   ]
+  ]
+ }
+}
