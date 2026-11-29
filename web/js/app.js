@@ -57,7 +57,7 @@
   const pacienteVazio = () => ({ nome: '', mae: '', peso: '', altura: '', endereco: '', docTipo: 'cpf', doc: '', raca: '', etnia: '', tel1: '', tel2: '', email: '', incapaz: 'nao', responsavel: '', preenchidoPor: 'medico', outroNome: '', outroCpf: '' });
   const novaGuia = () => ({ id: uid(), pacienteId: null, paciente: pacienteVazio(), cid: null, meds: [], meses: ajustes.mesesPadrao, clinica: { diagnostico: '', anamnese: '', autoTexto: '', tratPrevio: '', tratRelato: '', respostas: {} }, instrumentos: {}, semData: false, vias: 1, incluirTer: ajustes.incluirTer });
   let R = store.ler(K.rascunho, null);
-  let tela = 'inicio', historico = [], ui = { buscaPac: '', buscaCid: '', modoDiag: 'cid', medAberto: null, buscaMed: '', dadosAbertos: false, pacienteVer: null, pdf: null, pdfNome: '' };
+  let tela = 'inicio', historico = [], ui = { buscaCnes: '', buscaPac: '', buscaCid: '', modoDiag: 'cid', medAberto: null, buscaMed: '', dadosAbertos: false, pacienteVer: null, pdf: null, pdfNome: '' };
   const salvar = () => { if (R) store.gravar(K.rascunho, R); };
   let tSalvar; const salvarDepois = () => { clearTimeout(tSalvar); tSalvar = setTimeout(salvar, 250); };
   const pegar = (o, cam) => cam.split('.').reduce((x, k) => (x == null ? undefined : x[k]), o);
@@ -344,7 +344,7 @@
   function textoPosologiaDe(snap, it) { const salvo = R; R = snap; try { return textoPosologia(it); } finally { R = salvo; } }
 
   T.perfil = () => {
-    const i = perfil.estabAtual || 0;
+    const i = perfil.estabAtual || 0; carregarCnes();
     return {
       titulo: 'Cadastro do médico',
       html: `<p class="subtitulo">Preenchido uma vez. Estes dados entram no LME (nome, CNS e CNES) e no cabeçalho das receitas (nome, CRM, RQE e endereço).</p>
@@ -359,7 +359,10 @@
         ${campo({ rot: 'Telefone do consultório', bind: 'perfil.telefone', tipo: 'tel', mascara: 'tel' })}</div>
         <h2>Estabelecimento de saúde (LME, campos 1 e 2)</h2><div class="cartao">
         ${perfil.estabelecimentos.length > 1 ? chips('perfil.estabAtual', perfil.estabelecimentos.map((e, k) => [k, e.nome || 'Estabelecimento ' + (k + 1)]), 'Estabelecimento em uso') : ''}
+        <div class="ac" style="margin-bottom:14px"><label class="campo" style="margin:0"><span class="rot">Buscar hospital no CNES</span><input type="search" id="buscaCnes" data-ac="cnes" value="${esc(ui.buscaCnes)}" placeholder="Nome, cidade ou número do CNES" autocomplete="off"></label>
+          <div class="ac-lista" id="ac-cnes">${listaCnes(ui.buscaCnes)}</div><span class="ajuda mini" style="display:block;margin:6px 2px 0">Toque no hospital para preencher o CNES e o nome. Consultório ou ambulatório fora da lista: digite abaixo.</span></div>
         ${campo({ rot: 'Número do CNES', bind: `perfil.estabelecimentos.${i}.cnes`, obrig: true, mascara: 'cnes', modo: 'numeric', ajuda: '7 dígitos.' })}
+        <p class="mini" id="cnes-confere" style="margin:-6px 2px 14px">${confereCnes(perfil.estabelecimentos[i] || {})}</p>
         ${campo({ rot: 'Nome do estabelecimento', bind: `perfil.estabelecimentos.${i}.nome` })}
         <button class="link" data-acao="addEstab">Adicionar outro estabelecimento</button></div>
         <h2>Padrões</h2><div class="cartao">
@@ -370,6 +373,34 @@
       rodape: `<button class="botao" data-acao="voltar" ${perfilOk() ? '' : 'disabled'}>${perfilOk() ? 'Concluído' : 'Preencha os campos obrigatórios'}</button>`
     };
   };
+
+  /* Base do CNES (hospitais), carregada só quando o cadastro abre: ~500 KB que o início do app não precisa. */
+  let CNES = window.LME_CNES || null, cnesPedido = false;
+  function carregarCnes() {
+    if (CNES || cnesPedido) return; cnesPedido = true;
+    const s = document.createElement('script'); s.src = 'dados/cnes-hospitais.js';
+    s.onload = () => { CNES = window.LME_CNES; CNES.porCodigo = new Map(CNES.h.map(x => [x[0], x])); if (tela === 'perfil') rerender(); };
+    s.onerror = () => { cnesPedido = false; };
+    document.head.appendChild(s);
+  }
+  const hospCnes = c => (CNES && CNES.porCodigo ? CNES.porCodigo.get(so(c)) : null);
+  function listaCnes(q) {
+    const n = norm(q).trim(), dig = so(q);
+    if (n.length < 3) return '';
+    if (!CNES) return '<p class="vazio" style="padding:14px">Carregando a base do CNES…</p>';
+    const uf = (perfil.ufEndereco || perfil.uf || '').toUpperCase();
+    let res;
+    if (/^[\d\s.-]+$/.test(n)) res = CNES.h.filter(x => x[0].startsWith(dig));
+    else { const t = n.split(/\s+/); res = CNES.h.filter(x => { const a = norm(x[1] + ' ' + x[2] + ' ' + x[3] + ' ' + x[0]); return t.every(s => a.includes(s)); }); }
+    res = res.sort((a, b) => (b[3] === uf) - (a[3] === uf) || a[1].localeCompare(b[1])).slice(0, 15);
+    if (!res.length) return '<p class="vazio" style="padding:14px">Nenhum hospital encontrado. Se for consultório ou ambulatório, digite o CNES e o nome nos campos abaixo.</p>';
+    return res.map(x => `<button class="item" data-acao="escolherCnes" data-cnes="${x[0]}"><span class="codigo">${x[0]}</span><span class="corpo"><span class="t">${esc(x[1])}</span><span class="s">${esc(x[2])} – ${x[3]}</span></span></button>`).join('');
+  }
+  function confereCnes(est) {
+    const c = so(est.cnes); if (c.length !== 7 || !CNES) return '';
+    const x = hospCnes(c);
+    return x ? `✓ No CNES: ${esc(x[1])}, ${esc(x[2])} – ${x[3]}` : 'Este número não está na lista de hospitais do CNES. Confira se é o CNES do consultório ou ambulatório.';
+  }
 
   function blocoInstrumentos(lista) {
     const cl = { atende: 'ok', fora: 'alerta', info: 'info' };
@@ -647,6 +678,11 @@
       case 'fecharDados': ui.dadosAbertos = false; rerender(); break;
       case 'gerar': await gerar(); break;
       case 'abrirPdf': entregar(ui.pdf, ui.pdfNome); break;
+      case 'escolherCnes': {
+        const x = hospCnes(el.dataset.cnes); const est = perfil.estabelecimentos[perfil.estabAtual || 0];
+        if (x && est) { est.cnes = x[0]; est.nome = x[1]; store.gravar(K.perfil, perfil); ui.buscaCnes = ''; rerender(); toast('CNES ' + x[0] + ' preenchido.'); }
+        break;
+      }
       case 'addEstab': perfil.estabelecimentos.push({ cnes: '', nome: '' }); perfil.estabAtual = perfil.estabelecimentos.length - 1; store.gravar(K.perfil, perfil); rerender(); break;
       case 'apagarTudo': if (confirmar(el, 'Toque de novo para apagar tudo')) { Object.values(K).forEach(store.apagar); perfil = copia(perfilPadrao); ajustes = copia(ajustesPadrao); pacientes = {}; guias = []; modelos = { cid: {}, med: {} }; posologias = {}; R = null; historico = []; ir('inicio', false); toast('Dados apagados.'); } break;
     }
@@ -654,6 +690,7 @@
   let tRender;
   document.addEventListener('input', ev => {
     const el = ev.target;
+    if (el.dataset.ac === 'cnes') { ui.buscaCnes = el.value; document.getElementById('ac-cnes').innerHTML = listaCnes(el.value); return; }
     if (el.dataset.ac === 'pacInicio') { ui.buscaPac = el.value; document.getElementById('ac-pacInicio').innerHTML = listaPacientes(el.value, 'verPaciente'); return; }
     if (el.dataset.ac === 'cid' || el.dataset.ac === 'medDiag') { ui.buscaCid = el.value; ui.medDiag = null; document.getElementById('ac-' + el.dataset.ac).innerHTML = el.dataset.ac === 'cid' ? listaCid(el.value) : listaMedDiag(el.value); return; }
     if (el.dataset.ac === 'med') { ui.buscaMed = el.value; const nb = norm(el.value).trim(); const disp = medsDoCid(R.cid).filter(m => !R.meds.some(it => it.c === m.c)); document.getElementById('ac-med').innerHTML = listaMedsDisp(disp.filter(m => !nb || nb.split(/\s+/).every(t => norm(m.n).includes(t)))); return; }
@@ -665,6 +702,12 @@
       R.pacienteId = null;
       const n = norm(el.value).trim(); const lista = document.getElementById('ac-pac');
       if (lista) lista.innerHTML = n.length >= 2 ? listaPacientes(el.value, 'escolherPaciente') : '';
+    }
+    const mCnes = /^perfil\.estabelecimentos\.(\d+)\.cnes$/.exec(el.dataset.bind);
+    if (mCnes) {
+      const est = perfil.estabelecimentos[+mCnes[1]], x = so(el.value).length === 7 && hospCnes(el.value);
+      if (x && !est.nome.trim()) { est.nome = x[1]; store.gravar(K.perfil, perfil); const n = document.querySelector(`[data-bind="perfil.estabelecimentos.${mCnes[1]}.nome"]`); if (n) n.value = x[1]; }
+      const cf = document.getElementById('cnes-confere'); if (cf) cf.innerHTML = confereCnes(est);
     }
     if (el.dataset.bind === 'clinica.anamnese') { const c = document.getElementById('cont'); if (c) c.textContent = el.value.length + ' caracteres'; }
     clearTimeout(tRender); tRender = setTimeout(/^(clinica\.respostas|instrumentos\.)/.test(el.dataset.bind) ? rerender : atualizarRodape, 400);

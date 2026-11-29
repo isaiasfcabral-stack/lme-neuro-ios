@@ -57,6 +57,8 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
+/* Sem zoom por toque duplo ou ao focar um campo: o app é uma tela nativa, não uma página. */
+html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body {
   background: var(--fundo);
   color: var(--texto);
@@ -238,3 +240,6 @@ details.secao > .dentro { padding: 0 16px 16px; }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--fundo); }
 .conteudo { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 .confirmar { background: var(--erro) !important; color: #fff !important; }
+
+/* O iOS amplia a tela ao focar um campo com letra menor que 16 px: nenhum campo fica abaixo disso. */
+input, select, textarea { font-size: max(16px, 1em) !important; }

@@ -46,6 +46,7 @@ dados/pcdts.js         108 PCDTs ligados aos medicamentos: portaria, seções li
 dados/curados.js       conteúdo estruturado por PCDT (Alzheimer)
 dados/instrumentos.js  escalas, índices e fichas exigidos por PCDT, com o cálculo e o critério de cada um
 dados/modelo-sinan.js  Ficha de Investigação das Hepatites Virais do SINAN, em base64
+dados/cnes-hospitais.js  Hospitais do CNES (08/2026, 8.047): [CNES, nome, município, UF]. Carregado só no cadastro, para o autocomplete do estabelecimento
 dados/modelo-lme.js    formulário oficial do LME (6 meses), em base64
 modelo/                PDF oficial do LME e ficha do SINAN, mapa de campos, listas da Portaria 344 extraídas da RDC 999/2025
 scripts/               scripts que geram os dados (ver abaixo)
