@@ -69,7 +69,25 @@
     else { por(R, cam, v); salvarDepois(); }
   }
   const ler = cam => { const [r, ...resto] = cam.split('.'); return r === 'perfil' ? pegar(perfil, resto.join('.')) : r === 'ajustes' ? pegar(ajustes, resto.join('.')) : pegar(R, cam); };
-  const perfilOk = () => perfil.nome.trim() && so(perfil.crm) && perfil.uf.trim().length === 2 && perfil.endereco.trim() && cnsValido(perfil.cns) && so((perfil.estabelecimentos[perfil.estabAtual] || {}).cnes).length === 7;
+  function faltasPerfil() {
+    const f = [], est = perfil.estabelecimentos[perfil.estabAtual] || {};
+    if (!perfil.nome.trim()) f.push('nome completo');
+    if (!so(perfil.crm)) f.push('CRM');
+    if (perfil.uf.trim().length !== 2) f.push('UF do CRM (2 letras)');
+    if (!so(perfil.cns)) f.push('CNS do médico'); else if (!cnsValido(perfil.cns)) f.push('CNS do médico (número inválido)');
+    if (!perfil.endereco.trim()) f.push('endereço do consultório');
+    if (so(est.cnes).length !== 7) f.push('CNES (7 dígitos)');
+    return f;
+  }
+  const perfilOk = () => faltasPerfil().length === 0;
+  /* Lê para o estado o que está nos campos da tela. O preenchimento automático do iOS pode
+     preencher campos sem disparar 'input'; sem isso, o botão Concluído ficava preso. */
+  function sincronizarCampos() {
+    document.querySelectorAll('input[data-bind], textarea[data-bind], select[data-bind]').forEach(el => {
+      let v = el.value; if (el.dataset.mascara && mascaras[el.dataset.mascara]) v = mascaras[el.dataset.mascara](v);
+      if (String(ler(el.dataset.bind) ?? '') !== v) { el.value = v; setar(el.dataset.bind, v); }
+    });
+  }
 
   /* ================= domínio: medicamentos e posologia ================= */
   const pcdtsDoCid = cid => (cid && B.cids[cid] ? B.cids[cid].p : []);
@@ -370,7 +388,7 @@
         ${chips('ajustes.diasMes', [[30, '30 dias'], [31, '31 dias']], 'Dias por mês no cálculo das quantidades')}</div>
         <h2>Privacidade</h2><div class="cartao"><p class="pequeno">Pacientes, guias e modelos ficam somente neste aparelho. Nada é enviado a servidores.</p>
         <button class="botao perigo" data-acao="apagarTudo">Apagar todos os dados deste aparelho</button></div>`,
-      rodape: `<button class="botao" data-acao="voltar" ${perfilOk() ? '' : 'disabled'}>${perfilOk() ? 'Concluído' : 'Preencha os campos obrigatórios'}</button>`
+      rodape: `<button class="botao${perfilOk() ? '' : ' apagado'}" data-acao="concluirPerfil">${perfilOk() ? 'Concluído' : 'Concluído (faltam campos)'}</button>`
     };
   };
 
@@ -643,6 +661,11 @@
     const a = el.dataset.acao;
     switch (a) {
       case 'voltar': voltar(); break;
+      case 'concluirPerfil': {
+        sincronizarCampos(); const f = faltasPerfil();
+        if (!f.length) { voltar(); break; }
+        atualizarRodape(); toast('Falta preencher: ' + f.join(', ') + '.'); break;
+      }
       case 'irInicio': historico = []; ir('inicio', false); break;
       case 'nova': R = novaGuia(); salvar(); if (!perfilOk()) { toast('Complete o cadastro do médico primeiro.'); historico = ['inicio', 'guia']; ir('perfil', false); } else { historico = ['inicio']; ir('guia', false); } setTimeout(() => { const n = document.querySelector('[data-bind="paciente.nome"]'); if (n) n.focus(); }, 50); break;
       case 'descartar': if (confirmar(el, 'Toque de novo para descartar')) { R = null; store.apagar(K.rascunho); rerender(); } break;
@@ -715,6 +738,7 @@
   // Validação ao sair do campo, sem redesenhar a tela (redesenhar roubaria o foco do próximo campo).
   document.addEventListener('change', ev => {
     const el = ev.target; const b = el.dataset.bind; if (!b) return;
+    if (el.matches('input, textarea, select')) { let v = el.value; if (el.dataset.mascara && mascaras[el.dataset.mascara]) v = mascaras[el.dataset.mascara](v); if (String(ler(b) ?? '') !== v) { el.value = v; setar(b, v); } }
     const val = /cns$/.test(b) || (b === 'paciente.doc' && R && R.paciente.docTipo === 'cns') ? cnsValido : /(outroCpf)$/.test(b) || b === 'paciente.doc' ? cpfValido : null;
     if (val) {
       const inv = el.value && !val(el.value); el.classList.toggle('invalido', !!inv);
@@ -724,7 +748,8 @@
     }
     atualizarRodape();
   });
-  function atualizarRodape() { const r = document.querySelector('.rodape > div'); if (!r || !T[tela]) return; const t = T[tela](); if (t.rodape) r.innerHTML = t.rodape; }
+  document.addEventListener('focusout', () => { if (tela === 'perfil') { sincronizarCampos(); setTimeout(atualizarRodape, 0); } });
+  function atualizarRodape() { const r = document.querySelector('.rodape > div'); if (!r || !T[tela]) return; const t = T[tela](); if (t.rodape && r.innerHTML !== t.rodape) r.innerHTML = t.rodape; }
 
   /* ================= geração ================= */
   function nomeArquivo(nome, data) { const n = (nome || 'paciente').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, ''); return `Guia_LME_${n}_${(data || hoje()).replace(/\//g, '-')}.pdf`; }
