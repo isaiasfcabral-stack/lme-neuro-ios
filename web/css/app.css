@@ -244,3 +244,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 
 /* O iOS amplia a tela ao focar um campo com letra menor que 16 px: nenhum campo fica abaixo disso. */
 input, select, textarea { font-size: max(16px, 1em) !important; }
+
+/* modelos de LME */
+.modelo-linha { cursor: default; }
+.modelo-usar { border: 0; background: none; color: inherit; font: inherit; text-align: left; padding: 0; cursor: pointer; }
+.perigo-txt { color: var(--erro); flex: none; }

@@ -19,8 +19,9 @@ Para compartilhar o PDF pelo app nativo, o JavaScript procura a ponte `window.we
    - **Dados do paciente para o LME.** Mãe, peso, altura, capacidade, raça/cor, documento e contatos. O endereço é pedido só quando há receita de controle especial.
    - **Emissão.** Com a data de hoje ou sem data. Sem data, é possível gerar 2 ou 3 conjuntos de LME e receita para os semestres seguintes.
    - **Escalas e fichas do PCDT.** Quando o diagnóstico e o medicamento pedem uma escala, um índice ou uma ficha (por exemplo, MEEM e CDR no Alzheimer, LANSS e EVA na dor crônica, BASDAI e ASDAS nos biológicos da espondilite, ficha do SINAN nas hepatites), o app mostra o item, abre uma tela de preenchimento, calcula o escore, confere com o critério do PCDT e anexa a folha preenchida ao PDF. O MEEM e o CDR preenchidos alimentam a conferência estruturada do Alzheimer. O catálogo completo está em `../PRE-REQUISITOS-LME.md`.
-3. **Guia pronta.** O app gera o PDF, salva a guia no histórico e mostra o que o PCDT exige (exames, escalas, Termo).
-4. **Paciente que voltou.** Na tela inicial, o médico busca pelo nome, abre as guias anteriores e toca em "Repetir esta guia".
+3. **Guia pronta.** O app gera o PDF, salva a guia no histórico e mostra o que o PCDT exige (exames, escalas, Termo). Ali o médico pode **salvar a guia como modelo de LME**, com um nome.
+4. **Modelos de LME.** Guardam o CID, os medicamentos com posologia e quantidades, a duração e as informações clínicas (anamnese, tratamento prévio, respostas do PCDT). O paciente, as escalas preenchidas e a data não entram. Os modelos aparecem na tela inicial e no topo de uma guia vazia; um toque abre a guia preenchida, faltando só o paciente. Se houver uma guia em andamento ainda não gerada, o app pede um segundo toque antes de substituí-la. Em Ajustes > Modelos de LME, o médico vê todos e remove os que não usa.
+5. **Paciente que voltou.** Na tela inicial, o médico busca pelo nome, abre as guias anteriores e toca em "Repetir esta guia".
 
 ## Receituário
 

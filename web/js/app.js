@@ -21,7 +21,7 @@
     gravar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
     apagar(k) { try { localStorage.removeItem(k); } catch (e) { /* indisponível */ } }
   };
-  const K = { perfil: 'lme.perfil.v2', ajustes: 'lme.ajustes.v2', rascunho: 'lme.rascunho.v2', pacientes: 'lme.pacientes.v2', guias: 'lme.guias.v2', modelos: 'lme.modelos.v2', posologias: 'lme.posologias.v2' };
+  const K = { perfil: 'lme.perfil.v2', ajustes: 'lme.ajustes.v2', rascunho: 'lme.rascunho.v2', pacientes: 'lme.pacientes.v2', guias: 'lme.guias.v2', modelos: 'lme.modelos.v2', posologias: 'lme.posologias.v2', modelosLme: 'lme.modelosLme.v1' };
   function cpfValido(v) {
     const c = so(v); if (c.length !== 11 || /^(\d)\1+$/.test(c)) return false;
     for (const t of [9, 10]) { let s = 0; for (let i = 0; i < t; i++) s += +c[i] * (t + 1 - i); if ((s * 10) % 11 % 10 !== +c[t]) return false; }
@@ -53,9 +53,35 @@
   let guias = store.ler(K.guias, []);
   let modelos = store.ler(K.modelos, { cid: {}, med: {} });
   let posologias = store.ler(K.posologias, {});
+  // Modelos de LME: guia emitida salva sem o paciente (CID, medicamentos, posologia, meses e informações clínicas).
+  let modelosLme = store.ler(K.modelosLme, []);
   guias.forEach(g => g.snap.meds.forEach(it => { if (!MED[it.c] && it.info) MED[it.c] = it.info; }));
   const pacienteVazio = () => ({ nome: '', mae: '', peso: '', altura: '', endereco: '', docTipo: 'cpf', doc: '', raca: '', etnia: '', tel1: '', tel2: '', email: '', incapaz: 'nao', responsavel: '', preenchidoPor: 'medico', outroNome: '', outroCpf: '' });
   const novaGuia = () => ({ id: uid(), pacienteId: null, paciente: pacienteVazio(), cid: null, meds: [], meses: ajustes.mesesPadrao, clinica: { diagnostico: '', anamnese: '', autoTexto: '', tratPrevio: '', tratRelato: '', respostas: {} }, instrumentos: {}, semData: false, vias: 1, incluirTer: ajustes.incluirTer });
+  const descModelo = m => [cidFmt(m.snap.cid), m.snap.meds.map(i => (MED[i.c] || i.info || { n: '' }).n.split(' (')[0]).join(', ')].filter(Boolean).join(' · ');
+  function nomeModeloPadrao() {
+    const cid = R.cid && B.cids[R.cid];
+    return [R.meds.map(i => MED[i.c].n.split(' (')[0]).join(' + '), cid ? cid.n.split(/[,(]/)[0].trim() : ''].filter(Boolean).join(' – ').slice(0, 80);
+  }
+  function salvarModeloLme(nome) {
+    const snap = copia(R); ['id', 'pacienteId', 'paciente', 'instrumentos', 'semData'].forEach(k => delete snap[k]);
+    const m = { id: uid(), nome: (nome || '').trim() || nomeModeloPadrao(), criadoEm: new Date().toISOString(), usadoEm: null, origem: R.id, snap };
+    modelosLme = modelosLme.filter(x => x.origem !== R.id); modelosLme.unshift(m); store.gravar(K.modelosLme, modelosLme); return m;
+  }
+  function usarModeloLme(id) {
+    const m = modelosLme.find(x => x.id === id); if (!m) return;
+    const snap = copia(m.snap), antes = snap.meds.length;
+    snap.meds = snap.meds.filter(it => MED[it.c]);
+    // Se o médico já digitou o paciente na guia vazia, ele continua lá.
+    const pac = tela === 'guia' && R && R.paciente.nome.trim() ? { paciente: R.paciente, pacienteId: R.pacienteId } : { paciente: pacienteVazio(), pacienteId: null };
+    R = Object.assign(novaGuia(), snap, { id: uid(), instrumentos: {}, semData: false }, pac);
+    m.usadoEm = new Date().toISOString(); store.gravar(K.modelosLme, modelosLme);
+    salvar(); historico = ['inicio']; ir('guia', false);
+    toast(snap.meds.length < antes ? 'Modelo carregado, mas um medicamento saiu do SIGTAP: confira os medicamentos.' : 'Modelo carregado. Preencha o paciente e confira a posologia e as informações clínicas.');
+    setTimeout(() => { const n = document.querySelector('[data-bind="paciente.nome"]'); if (n) n.focus(); }, 50);
+  }
+  const ordenarModelos = () => modelosLme.slice().sort((a, b) => (b.usadoEm || b.criadoEm).localeCompare(a.usadoEm || a.criadoEm));
+  const linhaModelo = (m, comRemover) => `<div class="item modelo-linha"><button class="corpo modelo-usar" data-acao="usarModeloLme" data-mid="${esc(m.id)}"><span class="t">${esc(m.nome)}</span><span class="s">${esc(descModelo(m))}</span></button>${comRemover ? `<button class="link perigo-txt" data-acao="removerModelo" data-mid="${esc(m.id)}">Remover</button>` : '<span class="seta"></span>'}</div>`;
   let R = store.ler(K.rascunho, null);
   let tela = 'inicio', historico = [], ui = { buscaCnes: '', buscaPac: '', buscaCid: '', modoDiag: 'cid', medAberto: null, buscaMed: '', dadosAbertos: false, pacienteVer: null, pdf: null, pdfNome: '' };
   const salvar = () => { if (R) store.gravar(K.rascunho, R); };
@@ -321,11 +347,13 @@
         ${temRasc ? `<div class="cartao"><span class="mini">Guia em andamento</span><p style="margin:4px 0 12px">${esc([R.paciente.nome, R.cid && cidFmt(R.cid), R.meds.map(i => MED[i.c].n.split(' (')[0]).join(', ')].filter(Boolean).join(' · '))}</p>
           <div style="display:flex;gap:10px"><button class="botao" data-ir="guia">Continuar</button><button class="botao perigo" data-acao="descartar">Descartar</button></div></div>` : ''}
         <button class="botao" data-acao="nova" style="margin-bottom:18px">+ Nova guia</button>
+        ${modelosLme.length ? `<h2>Modelos de LME</h2><p class="mini" style="margin:-4px 4px 8px">Toque para começar a guia já preenchida. Falta só o paciente.</p><div class="lista">${ordenarModelos().slice(0, 5).map(m => linhaModelo(m)).join('')}${modelosLme.length > 5 ? '<button class="item" data-ir="modelosLme"><span class="corpo"><span class="t">Ver todos os modelos (' + modelosLme.length + ')</span></span><span class="seta"></span></button>' : ''}</div>` : ''}
         <h2>Paciente que voltou</h2>
         <div class="ac"><label class="campo" style="margin:0"><span class="sr">Buscar paciente</span><input type="search" id="buscaPacInicio" data-ac="pacInicio" placeholder="Buscar paciente pelo nome" value="${esc(ui.buscaPac)}" autocomplete="off"></label>
         <div class="ac-lista" id="ac-pacInicio">${listaPacientes(ui.buscaPac, 'verPaciente')}</div></div>
         ${recentes.length ? `<h2>Guias recentes</h2><div class="lista">${recentes.map(linhaGuia).join('')}</div>` : ''}
         <h2>Ajustes</h2><div class="lista">
+          ${modelosLme.length ? `<button class="item" data-ir="modelosLme"><span class="corpo"><span class="t">Modelos de LME</span><span class="s">${modelosLme.length} salvo${modelosLme.length > 1 ? 's' : ''} · ver e remover</span></span><span class="seta"></span></button>` : ''}
           <button class="item" data-ir="perfil"><span class="corpo"><span class="t">Cadastro do médico</span><span class="s">${esc(perfil.nome || 'não cadastrado')}</span></span><span class="seta"></span></button>
           <div class="item" style="cursor:default"><span class="corpo"><span class="t">Base SIGTAP ${esc(B.competencia.slice(4))}/${esc(B.competencia.slice(0, 4))}</span><span class="s">${B.medicamentos.length} apresentações · ${Object.keys(P).length} PCDTs · listas de controle da RDC 999/2025</span></span></div></div>
         <p class="mini" style="padding:0 4px">Ferramenta de apoio ao preenchimento. Não substitui o julgamento clínico nem a conferência do PCDT vigente.</p>`
@@ -455,6 +483,12 @@
       <button class="link" data-acao="limparInst" data-inst="${id}">Apagar as respostas</button>`;
     return { titulo: def.sigla, html: h, rodape: `<span class="pend">${res ? 'Completo' : 'Incompleto'}</span><button class="botao" data-acao="voltar">Concluir</button>` };
   };
+  T.modelosLme = () => ({
+    titulo: 'Modelos de LME',
+    html: `<p class="subtitulo">Cada modelo guarda o CID, os medicamentos com a posologia e as quantidades, a duração e as informações clínicas. O paciente, as escalas e a data não entram.</p>
+      ${modelosLme.length ? `<div class="lista">${ordenarModelos().map(m => linhaModelo(m, true)).join('')}</div>` : '<p class="vazio">Nenhum modelo salvo. Depois de gerar uma guia, toque em "Salvar como modelo".</p>'}`
+  });
+
   T.guia = () => {
     if (R && !R.instrumentos) R.instrumentos = {};
     sincronizarCurados();
@@ -465,6 +499,7 @@
     const okAn = !!c.anamnese.trim() && !!c.tratPrevio && (c.tratPrevio === 'nao' || c.tratRelato.trim());
     const okDados = !pendencias().p.some(x => x.alvo === 'sec-dados');
     let h = '';
+    if (modelosLme.length && !R.cid && !R.meds.length) h += `<div class="cartao"><span class="mini">Começar de um modelo</span><div class="chips" style="margin-top:6px">${ordenarModelos().slice(0, 6).map(m => `<button type="button" data-acao="usarModeloLme" data-mid="${esc(m.id)}">${esc(m.nome)}</button>`).join('')}</div>${modelosLme.length > 6 ? '<button class="link" data-ir="modelosLme">Ver todos</button>' : ''}</div>`;
     // 1. paciente
     h += `<section class="sec" id="sec-paciente">${secTitulo(1, 'Paciente', okPac)}
       <div class="ac"><label class="campo" style="margin:0"><span class="sr">Nome do paciente</span><input type="text" data-bind="paciente.nome" data-ac="pac" value="${esc(pa.nome)}" placeholder="Nome completo do paciente" autocomplete="off" aria-required="true"></label>
@@ -602,6 +637,11 @@
       titulo: 'Guia pronta', semVoltar: true,
       html: `<div class="aviso ok"><b>PDF gerado e guia salva no histórico.</b> ${esc(ui.pdfResumo || '')}</div>
         <button class="botao" data-acao="abrirPdf" style="margin:6px 0 10px">Abrir ou compartilhar o PDF</button>
+        ${(() => { const salvo = modelosLme.find(x => x.origem === R.id);
+          return salvo ? `<div class="cartao"><span class="mini">Modelo de LME</span><p class="pequeno" style="margin:4px 0 0">✓ Salvo como <b>${esc(salvo.nome)}</b>. Aparece na tela inicial para a próxima guia.</p></div>`
+            : `<div class="cartao"><span class="mini">Modelo de LME</span><p class="pequeno" style="margin:4px 0 10px">Salve esta guia como modelo. Na próxima, ela já vem com o CID, os medicamentos, a posologia e as informações clínicas: falta só o paciente.</p>
+              <label class="campo" style="margin-bottom:10px"><span class="rot">Nome do modelo</span><input type="text" id="nomeModelo" value="${esc(nomeModeloPadrao())}" maxlength="80" autocomplete="off"></label>
+              <button class="botao sec" data-acao="salvarModelo">Salvar como modelo</button></div>`; })()}
         <p class="pequeno">Assine e carimbe o LME (campo 17) e a receita. O paciente ou responsável assina o campo 23 do LME${p && p.ter && R.incluirTer ? ' e o Termo de Esclarecimento' : ''}.</p>
         ${(() => { const falta = exigidos().filter(x => !x.res && x.regra.tipo !== 'recomendado'); return falta.length ? `<div class="aviso alerta"><b>Documento exigido não incluído:</b> ${falta.map(x => esc(x.def.nome)).join('; ')}. Leve preenchido à mão ou volte à guia para preencher.</div>` : ''; })()}
         ${fora.length ? `<div class="aviso alerta"><b>Receita não incluída:</b> ${fora.map(it => esc(MED[it.c].n) + ' exige ' + esc(REC[recDe(MED[it.c])][0])).join('; ')}. Use o talonário numerado fornecido pela Vigilância Sanitária.</div>` : ''}
@@ -706,8 +746,17 @@
         if (x && est) { est.cnes = x[0]; est.nome = x[1]; store.gravar(K.perfil, perfil); ui.buscaCnes = ''; rerender(); toast('CNES ' + x[0] + ' preenchido.'); }
         break;
       }
+      case 'salvarModelo': { const n = document.getElementById('nomeModelo'); const m = salvarModeloLme(n ? n.value : ''); rerender(); toast('Modelo "' + m.nome + '" salvo.'); break; }
+      case 'usarModeloLme': {
+        // Rascunho com dados e ainda não emitido: pede um segundo toque antes de substituir.
+        const pendente = tela === 'inicio' && R && (R.paciente.nome || R.cid || R.meds.length) && !guias.some(g => g.snap.id === R.id);
+        const alvo = el.querySelector('.s') || el;
+        if (pendente && alvo.dataset.armado !== '1') { alvo.dataset.armado = '1'; const o = alvo.textContent; alvo.textContent = 'Toque de novo: substitui a guia em andamento'; setTimeout(() => { if (alvo.isConnected) { alvo.dataset.armado = ''; alvo.textContent = o; } }, 4000); break; }
+        usarModeloLme(el.dataset.mid); break;
+      }
+      case 'removerModelo': if (confirmar(el, 'Toque de novo')) { modelosLme = modelosLme.filter(x => x.id !== el.dataset.mid); store.gravar(K.modelosLme, modelosLme); rerender(); toast('Modelo removido.'); } break;
       case 'addEstab': perfil.estabelecimentos.push({ cnes: '', nome: '' }); perfil.estabAtual = perfil.estabelecimentos.length - 1; store.gravar(K.perfil, perfil); rerender(); break;
-      case 'apagarTudo': if (confirmar(el, 'Toque de novo para apagar tudo')) { Object.values(K).forEach(store.apagar); perfil = copia(perfilPadrao); ajustes = copia(ajustesPadrao); pacientes = {}; guias = []; modelos = { cid: {}, med: {} }; posologias = {}; R = null; historico = []; ir('inicio', false); toast('Dados apagados.'); } break;
+      case 'apagarTudo': if (confirmar(el, 'Toque de novo para apagar tudo')) { Object.values(K).forEach(store.apagar); perfil = copia(perfilPadrao); ajustes = copia(ajustesPadrao); pacientes = {}; guias = []; modelos = { cid: {}, med: {} }; posologias = {}; modelosLme = []; R = null; historico = []; ir('inicio', false); toast('Dados apagados.'); } break;
     }
   });
   let tRender;
@@ -853,6 +902,6 @@
     const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
 
-  window.LMEApp = { estado: () => ({ R, perfil, ajustes, tela, guias, pacientes, modelos, posologias }), quantidades: it => quantidades(it), textoPosologia, receitasDaGuia, pendencias, pdf: () => ui.pdf, cnsValido };
+  window.LMEApp = { estado: () => ({ R, perfil, ajustes, tela, guias, pacientes, modelos, posologias, modelosLme }), quantidades: it => quantidades(it), textoPosologia, receitasDaGuia, pendencias, pdf: () => ui.pdf, cnsValido };
   render();
 })();
