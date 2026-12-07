@@ -71,6 +71,10 @@ body {
 /* topo */
 .topo {
   position: sticky; top: env(safe-area-inset-top, 0px); z-index: 10;
+  /* Sem esta margem, no iPhone (WebView sem contentInset) o sticky desloca a barra para baixo da
+     área segura POR CIMA do conteúdo e esconde a primeira linha da tela. No navegador do Mac a
+     área segura é 0, por isso o defeito só aparece no aparelho. */
+  margin-top: env(safe-area-inset-top, 0px);
   background: color-mix(in srgb, var(--fundo) 88%, transparent);
   backdrop-filter: saturate(180%) blur(16px); -webkit-backdrop-filter: saturate(180%) blur(16px);
   padding: 10px max(16px, env(safe-area-inset-left, 0px)) 10px max(16px, env(safe-area-inset-right, 0px));
