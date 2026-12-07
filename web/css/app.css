@@ -59,6 +59,9 @@
 html, body { margin: 0; }
 /* Sem zoom por toque duplo ou ao focar um campo: o app é uma tela nativa, não uma página. */
 html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* A área segura do iPhone chega depois do primeiro desenho e faz a margem da .topo crescer 62 pt;
+   com a ancoragem de rolagem do WebKit a página abria rolada esses 62 pt e escondia o título. */
+html, body { overflow-anchor: none; }
 body {
   background: var(--fundo);
   color: var(--texto);
