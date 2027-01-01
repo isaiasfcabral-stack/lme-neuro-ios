@@ -2,15 +2,16 @@
 
 Este repositório é o app iOS nativo de **LME Pronto** (Capacitor 7, Swift Package Manager), com ícone, tela de abertura, nome em português, manifesto de privacidade ("dados não coletados") e compartilhamento nativo do PDF.
 
-- Identificador do app (bundle ID): `com.isaiasfcabral.lmepronto`
-- Versão: 1.0 (o número do build é definido automaticamente pela esteira)
+- Identificador do app (bundle ID): `br.com.tavaresti.lmefacil`
+- Equipe Apple: **TAVARES TECNOLOGIA**, Team ID `TLZ842DP2S`. É a conta do app à venda ("LME Pronto TI"); a chave de API da esteira precisa ser dessa equipe
+- Versão: 1.1 (o número do build é definido automaticamente pela esteira)
 - Código do app web: `web/` (é copiado para `www/` e empacotado no app)
 
 ## Caminho 1 — TestFlight, sem precisar do Mac (recomendado)
 
 Feito uma vez:
 
-1. **App Store Connect → Apps → (+) Novo app.** Plataforma iOS, nome "LME Pronto", idioma Português (Brasil), bundle ID `com.isaiasfcabral.lmepronto` (se ele não aparecer na lista, registre-o antes em developer.apple.com → Certificates, IDs & Profiles → Identifiers), SKU livre.
+1. **App Store Connect → Apps → (+) Novo app.** Plataforma iOS, nome "LME Pronto", idioma Português (Brasil), bundle ID `br.com.tavaresti.lmefacil` (se ele não aparecer na lista, registre-o antes em developer.apple.com → Certificates, IDs & Profiles → Identifiers), SKU livre.
 2. **App Store Connect → Usuários e acesso → Integrações → App Store Connect API → Chaves da equipe → (+).** Crie uma chave com acesso **App Manager**. Anote o *Issuer ID* e o *Key ID* e baixe o arquivo `AuthKey_XXXX.p8` (só pode ser baixado uma vez).
 3. **GitHub → este repositório → Settings → Secrets and variables → Actions → New repository secret.** Crie quatro segredos:
    - `APPLE_TEAM_ID`: o Team ID (developer.apple.com → Membership details)
@@ -28,7 +29,7 @@ A cada versão:
 1. Instale o Node.js 22 e o Xcode 16 ou mais novo.
 2. No Terminal, dentro desta pasta: `npm ci` e depois `npm run sync`.
 3. Abra `ios/App/App.xcodeproj` no Xcode.
-4. Em *Signing & Capabilities*, escolha sua equipe.
+4. Em *Signing & Capabilities*, confira a equipe TAVARES TECNOLOGIA.
 5. Conecte o iPhone por cabo, selecione-o como destino e clique em Run (▶).
 
 ## Antes de enviar para revisão da App Store
