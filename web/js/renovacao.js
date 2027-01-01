@@ -38,6 +38,8 @@
       id: 7000 + i, title: 'LME para renovar', body: `${n === 1 ? '1 LME termina' : n + ' LMEs terminam'} em ${diasAntes} dias. Abra o app para ver quem é.`, schedule: { at: new Date(t) }
     }));
   }
+  /* Guia da versão 1.0 não tem os campos da folha do paciente: ao renovar, vale o ajuste atual do médico. */
+  const completar = (snap, incluirRelacao) => ({ incluirRelacao, levar: {}, levarOutros: '', ...snap });
   const plugin = () => { const C = g.Capacitor; return (C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.LocalNotifications) || null; };
   /* Refaz a agenda inteira: cancela os avisos deste app e marca os atuais. Devolve 'ok', 'negado' ou 'indisponivel'. */
   async function agendar(guias, diasAntes, pedir) {
@@ -53,6 +55,6 @@
       return 'ok';
     } catch (e) { return 'indisponivel'; }
   }
-  const M = { somarMeses, fim, ativas, painel, avisos, agendar };
+  const M = { somarMeses, fim, ativas, painel, avisos, completar, agendar };
   if (typeof module === 'object' && module.exports) module.exports = M; else g.LMERenovacao = M;
 })(typeof window !== 'undefined' ? window : globalThis);

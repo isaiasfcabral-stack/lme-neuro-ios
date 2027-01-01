@@ -85,7 +85,7 @@
   const linhaModelo = (m, comRemover) => `<div class="item modelo-linha"><button class="corpo modelo-usar" data-acao="usarModeloLme" data-mid="${esc(m.id)}"><span class="t">${esc(m.nome)}</span><span class="s">${esc(descModelo(m))}</span></button>${comRemover ? `<button class="link perigo-txt" data-acao="removerModelo" data-mid="${esc(m.id)}">Remover</button>` : '<span class="seta"></span>'}</div>`;
   let R = store.ler(K.rascunho, null);
   // A atualização mensal pode retirar um CID ou um medicamento que estava na guia em andamento.
-  if (R) { if (R.cid && !B.cids[R.cid]) R.cid = null; R.meds = (R.meds || []).filter(it => MED[it.c]); }
+  if (R) { R = REN.completar(R, ajustes.incluirRelacao); if (R.cid && !B.cids[R.cid]) R.cid = null; R.meds = (R.meds || []).filter(it => MED[it.c]); }
   let tela = 'inicio', historico = [], ui = { buscaCnes: '', buscaPac: '', buscaCid: '', modoDiag: 'cid', medAberto: null, buscaMed: '', dadosAbertos: false, pacienteVer: null, pdf: null, pdfNome: '' };
   const salvar = () => { if (R) store.gravar(K.rascunho, R); };
   let tSalvar; const salvarDepois = () => { clearTimeout(tSalvar); tSalvar = setTimeout(salvar, 250); };
@@ -771,7 +771,7 @@
       case 'verPaciente': ui.pacienteVer = el.dataset.pid; ui.buscaPac = ''; ir('paciente'); break;
       case 'novaParaPaciente': R = novaGuia(); carregarPaciente(el.dataset.pid); historico = ['inicio']; ir('guia', false); break;
       case 'escolherPaciente': carregarPaciente(el.dataset.pid); rerender(); toast('Dados do paciente carregados.'); break;
-      case 'repetir': { const g = guias.find(x => x.id === el.dataset.gid); R = Object.assign(copia(g.snap), { id: uid(), semData: g.semData, vias: g.vias || 1 }); if (pacientes[g.pacienteId]) R.paciente = Object.assign(pacienteVazio(), copia(pacientes[g.pacienteId])); R.pacienteId = g.pacienteId; if (!B.cids[R.cid]) R.cid = null; salvar(); historico = ['inicio']; ir('guia', false); toast('Guia copiada. Confira e gere o PDF.'); break; }
+      case 'repetir': { const g = guias.find(x => x.id === el.dataset.gid); R = Object.assign(REN.completar(copia(g.snap), ajustes.incluirRelacao), { id: uid(), semData: g.semData, vias: g.vias || 1 }); if (pacientes[g.pacienteId]) R.paciente = Object.assign(pacienteVazio(), copia(pacientes[g.pacienteId])); R.pacienteId = g.pacienteId; if (!B.cids[R.cid]) R.cid = null; salvar(); historico = ['inicio']; ir('guia', false); toast('Guia copiada. Confira e gere o PDF.'); break; }
       case 'reabrir': { const g = guias.find(x => x.id === el.dataset.gid); const salvo = R; R = copia(g.snap); try { const bytes = await montarPdf(g.semData, g.vias || 1, g.dataEmissao); entregar(bytes, nomeArquivo(g.snap.paciente.nome, g.dataEmissao)); } catch (e) { toast('Erro ao gerar o PDF: ' + e.message); } finally { R = salvo; } break; }
       case 'naoRenovar': if (confirmar(el, 'Toque de novo')) { const g = guias.find(x => x.id === el.dataset.gid); if (g) { g.semRenovacao = true; store.gravar(K.guias, guias); REN.agendar(guias, ajustes.avisoDias); } rerender(); } break;
       case 'todasRenov': ui.todasRenov = true; rerender(); break;

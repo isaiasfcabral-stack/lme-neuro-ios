@@ -61,3 +61,10 @@ test('escalas novas: registro e critério', () => {
   assert.strictEqual(I.dpocSintomas.calcular({ mmrc: '2', cat: '18' }).texto, 'mMRC 2 · CAT 18/40');
 });
 test('pedido de avaliação só nos marcos', () => assert.deepStrictEqual([1, 3, 4, 15, 40].filter(N.devePedir), [3, 15, 40]));
+test('renovar guia da versão 1.0: a folha do paciente entra conforme o ajuste; escolha já feita é mantida', () => {
+  const antiga = { cid: 'G301', meses: 6 };
+  assert.deepStrictEqual(R.completar(antiga, true), { incluirRelacao: true, levar: {}, levarOutros: '', cid: 'G301', meses: 6 });
+  assert.strictEqual(R.completar(antiga, false).incluirRelacao, false);
+  assert.strictEqual(R.completar({ incluirRelacao: false }, true).incluirRelacao, false);
+  assert.deepStrictEqual(antiga, { cid: 'G301', meses: 6 });
+});
