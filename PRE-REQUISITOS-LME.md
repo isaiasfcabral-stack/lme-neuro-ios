@@ -25,6 +25,9 @@ O app mostra estes instrumentos na seção **Escalas e fichas do PCDT** da guia,
 | Transtorno Esquizoafetivo | todos | BPRS | registro | p. 10 e 13 |
 | Insuficiência Cardíaca com FE reduzida | sacubitril valsartana | Classe NYHA, FE, BNP ou NT-proBNP | informativo: NYHA II, FE até 35%, BNP acima de 150 ou NT-proBNP acima de 600 | p. 7–8 |
 | Mucopolissacaridose tipo VI | galsulfase | Teste da caminhada de 6 minutos | pelo menos 5 metros (a partir de 7 anos) | p. 4 |
+| Miastenia Gravis | todos | Classificação MGFA | registro | Quadro 1, p. 2–4; p. 12 |
+| Esclerose Lateral Amiotrófica | riluzol | Categoria de El Escorial | definitiva, provável ou provável com suporte laboratorial; suspeita nos casos especiais | p. 4–6 |
+| DPOC | todos | Grau mMRC e escore CAT, só registro | registro | p. 26 |
 | Hidradenite Supurativa | todos | Estágio de Hurley | registro | Quadro 2, p. 7 |
 | Hepatite C e Hepatite B | todos (no CEAF: filgrastim e alfaepoetina) | Ficha de Investigação das Hepatites Virais do SINAN, preenchida sobre o formulário oficial | notificação compulsória de todo caso confirmado | Hepatite C, p. 3; Hepatite B, p. 4 |
 
@@ -39,10 +42,8 @@ Os níveis de exigência aparecem na tela com três rótulos: **Exigido pelo PCD
 | Lúpus Eritematoso Sistêmico | SLEDAI | atividade da doença (Apêndice 1) |
 | Vasculites | BVAS v.3 | atividade da doença |
 | Dermatite Atópica | SCORAD, EASI, DLQI, prurido NRS | resposta ao dupilumabe após 3 e 6 meses |
-| DPOC | mMRC e CAT | classificação de sintomas (p. 6) |
 | Asma | ACT e ACQ | resposta aos biológicos |
 | Puberdade Precoce Central | estágio de Tanner | diagnóstico |
-| Esclerose Lateral Amiotrófica | critérios de El Escorial | diagnóstico para o riluzol |
 | Síndrome de Guillain-Barré | escala de Hughes | gravidade |
 | Carcinoma hepatocelular, tumor cerebral, carcinoma renal | Child-Pugh, ECOG, Karnofsky | elegibilidade oncológica |
 | HIV (crianças e adolescentes) | notificação no SINAN | agravo de notificação compulsória |

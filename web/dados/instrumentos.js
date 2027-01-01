@@ -391,7 +391,35 @@
 
   /* ================= Regras: o que cada PCDT exige ================= */
   const st = (ok, txt) => ({ status: ok ? 'atende' : 'fora', texto: txt });
+  /* ---------------- Miastenia, ELA e DPOC ---------------- */
+  const CLASSES_MG = { I: 'I: só fraqueza ocular', IIa: 'IIa: leve, mais em membros ou tronco', IIb: 'IIb: leve, mais em orofaringe ou respiração', IIIa: 'IIIa: moderada, mais em membros ou tronco', IIIb: 'IIIb: moderada, mais em orofaringe ou respiração',
+    IVa: 'IVa: acentuada, mais em membros ou tronco', IVb: 'IVb: acentuada, mais em orofaringe ou respiração, ou uso de sonda nasogástrica sem intubação', V: 'V: intubação, com ou sem ventilação mecânica' };
+  I.mgfa = {
+    sigla: 'MGFA', nome: 'Classificação clínica da miastenia gravis (MGFA)', fonte: { pcdt: 'miastenia-gravis', onde: 'Quadro 1, p. 2–4' },
+    instrucao: 'Classe V: não considerar a intubação de rotina no pós-operatório.',
+    itens: [{ id: 'classe', rot: 'Classe', tipo: 'opcoes', opcoes: Object.entries(CLASSES_MG) }],
+    calcular(r) { return CLASSES_MG[r.classe] ? { escore: r.classe, texto: 'MGFA classe ' + r.classe } : null; }
+  };
+  const ELA = { definitiva: 'ELA definitiva', provavel: 'ELA provável', provavelLab: 'ELA provável com suporte laboratorial', possivel: 'ELA possível', suspeita: 'ELA suspeita' };
+  I.escorial = {
+    sigla: 'El Escorial', nome: 'Critérios de El Escorial revisados (esclerose lateral amiotrófica)', fonte: { pcdt: 'esclerose-lateral-amiotrofica', onde: 'item 3, p. 4–6; critérios de inclusão, p. 6' },
+    instrucao: 'Registre a categoria definida pelo neurologista. O PCDT pede laudo médico detalhado.',
+    itens: [{ id: 'cat', rot: 'Categoria', tipo: 'opcoes', opcoes: Object.entries(ELA) },
+      { id: 'especial', rot: 'Caso especial do item 6 (atrofia muscular progressiva, esclerose lateral primária, paralisia bulbar progressiva ou doença de Kennedy)', tipo: 'opcoes', opcoes: simNao(), opcional: true }],
+    calcular(r) { return ELA[r.cat] ? { escore: r.cat, especial: r.especial === '1', texto: ELA[r.cat] } : null; }
+  };
+  I.dpocSintomas = {
+    sigla: 'mMRC e CAT', nome: 'Sintomas da DPOC: grau de dispneia mMRC e escore CAT', fonte: { pcdt: 'doenca-pulmonar-obstrutiva-cronica', onde: 'monitoramento, p. 26–27' },
+    instrucao: 'Folha de registro: aplique os questionários originais e anote aqui os resultados.',
+    itens: [{ id: 'mmrc', rot: 'Grau mMRC', tipo: 'opcoes', opcoes: zeroA(0, 4) }, { id: 'cat', rot: 'Escore CAT (0 a 40)', tipo: 'numero', min: 0, max: 40, opcional: true }],
+    calcular(r) { if (n(r.mmrc) == null) return null; const c = n(r.cat); return { escore: n(r.mmrc), texto: ['mMRC ' + r.mmrc, c != null && c >= 0 && c <= 40 ? `CAT ${c}/40` : ''].filter(Boolean).join(' · ') }; }
+  };
+
   const REGRAS = {
+    'miastenia-gravis': [{ inst: 'mgfa', tipo: 'recomendado', motivo: 'Avaliação clínica pela classificação MGFA, com reavaliação pelo menos a cada três meses (p. 12).' }],
+    'esclerose-lateral-amiotrofica': [{ inst: 'escorial', tipo: 'obrigatorio', subs: ['riluzol'], motivo: 'Inclusão: ELA definitiva, provável ou provável com suporte laboratorial; ou suspeita, nos casos especiais do item 6 (p. 6).',
+      criterio: res => { if (!res) return null; const ok = ['definitiva', 'provavel', 'provavelLab'].includes(res.escore) || (res.escore === 'suspeita' && res.especial); return st(ok, `${res.texto}${ok ? ': categoria incluída no PCDT.' : ': fora dos critérios de inclusão do PCDT, salvo os casos especiais do item 6.'}`); } }],
+    'doenca-pulmonar-obstrutiva-cronica': [{ inst: 'dpocSintomas', tipo: 'recomendado', motivo: 'O PCDT cita a mMRC e o CAT para medir os sintomas e acompanhar o tratamento (p. 26).' }],
     'dor-cronica': [
       { inst: 'eva', tipo: 'farmacia', motivo: 'Intensidade da dor documentada com escala validada (Apêndice A). Muitas farmácias do CEAF pedem a EVA junto do LME de opioides e gabapentina.' },
       { inst: 'lanss', tipo: 'farmacia', subs: ['gabapentina'], motivo: 'Diferenciar dor neuropática de nociceptiva com DN4 e LANSS (p. 5). A gabapentina é indicada para dor neuropática.',

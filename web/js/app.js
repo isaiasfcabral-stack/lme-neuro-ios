@@ -2,7 +2,8 @@
    Funciona offline. Os dados ficam somente neste aparelho. */
 (function () {
   'use strict';
-  const B = window.LME_BASE, P = window.LME_PCDTS, CUR = window.LME_CURADOS || {}, INS = window.LME_INSTRUMENTOS || { I: {}, REGRAS: {} };
+  const BASE_APP = window.LME_BASE, REN = window.LMERenovacao, NAT = window.LMENativo;
+  const B = window.LMEBaseSigtap.carregar(BASE_APP), P = window.LME_PCDTS, CUR = window.LME_CURADOS || {}, INS = window.LME_INSTRUMENTOS || { I: {}, REGRAS: {} };
   const MED = Object.fromEntries(B.medicamentos.map(m => [m.c, m]));
   const $app = document.getElementById('app');
 
@@ -46,7 +47,7 @@
 
   /* ================= estado ================= */
   const perfilPadrao = { nome: '', crm: '', uf: '', rqe: '', especialidade: '', endereco: '', cidade: '', ufEndereco: '', telefone: '', cns: '', estabelecimentos: [{ cnes: '', nome: '' }], estabAtual: 0 };
-  const ajustesPadrao = { diasMes: 30, mesesPadrao: 6, incluirTer: true };
+  const ajustesPadrao = { diasMes: 30, mesesPadrao: 6, incluirTer: true, incluirRelacao: true, avisoDias: 0, trava: true };
   let perfil = Object.assign({}, perfilPadrao, store.ler(K.perfil, {}));
   let ajustes = Object.assign({}, ajustesPadrao, store.ler(K.ajustes, {}));
   let pacientes = store.ler(K.pacientes, {});
@@ -57,14 +58,14 @@
   let modelosLme = store.ler(K.modelosLme, []);
   guias.forEach(g => g.snap.meds.forEach(it => { if (!MED[it.c] && it.info) MED[it.c] = it.info; }));
   const pacienteVazio = () => ({ nome: '', mae: '', peso: '', altura: '', endereco: '', docTipo: 'cpf', doc: '', raca: '', etnia: '', tel1: '', tel2: '', email: '', incapaz: 'nao', responsavel: '', preenchidoPor: 'medico', outroNome: '', outroCpf: '' });
-  const novaGuia = () => ({ id: uid(), pacienteId: null, paciente: pacienteVazio(), cid: null, meds: [], meses: ajustes.mesesPadrao, clinica: { diagnostico: '', anamnese: '', autoTexto: '', tratPrevio: '', tratRelato: '', respostas: {} }, instrumentos: {}, semData: false, vias: 1, incluirTer: ajustes.incluirTer });
+  const novaGuia = () => ({ id: uid(), pacienteId: null, paciente: pacienteVazio(), cid: null, meds: [], meses: ajustes.mesesPadrao, clinica: { diagnostico: '', anamnese: '', autoTexto: '', tratPrevio: '', tratRelato: '', respostas: {} }, instrumentos: {}, semData: false, vias: 1, incluirTer: ajustes.incluirTer, incluirRelacao: ajustes.incluirRelacao, levar: {}, levarOutros: '' });
   const descModelo = m => [cidFmt(m.snap.cid), m.snap.meds.map(i => (MED[i.c] || i.info || { n: '' }).n.split(' (')[0]).join(', ')].filter(Boolean).join(' · ');
   function nomeModeloPadrao() {
     const cid = R.cid && B.cids[R.cid];
     return [R.meds.map(i => MED[i.c].n.split(' (')[0]).join(' + '), cid ? cid.n.split(/[,(]/)[0].trim() : ''].filter(Boolean).join(' – ').slice(0, 80);
   }
   function salvarModeloLme(nome) {
-    const snap = copia(R); ['id', 'pacienteId', 'paciente', 'instrumentos', 'semData'].forEach(k => delete snap[k]);
+    const snap = copia(R); ['id', 'pacienteId', 'paciente', 'instrumentos', 'semData', 'levarOutros'].forEach(k => delete snap[k]);
     const m = { id: uid(), nome: (nome || '').trim() || nomeModeloPadrao(), criadoEm: new Date().toISOString(), usadoEm: null, origem: R.id, snap };
     modelosLme = modelosLme.filter(x => x.origem !== R.id); modelosLme.unshift(m); store.gravar(K.modelosLme, modelosLme); return m;
   }
@@ -83,6 +84,8 @@
   const ordenarModelos = () => modelosLme.slice().sort((a, b) => (b.usadoEm || b.criadoEm).localeCompare(a.usadoEm || a.criadoEm));
   const linhaModelo = (m, comRemover) => `<div class="item modelo-linha"><button class="corpo modelo-usar" data-acao="usarModeloLme" data-mid="${esc(m.id)}"><span class="t">${esc(m.nome)}</span><span class="s">${esc(descModelo(m))}</span></button>${comRemover ? `<button class="link perigo-txt" data-acao="removerModelo" data-mid="${esc(m.id)}">Remover</button>` : '<span class="seta"></span>'}</div>`;
   let R = store.ler(K.rascunho, null);
+  // A atualização mensal pode retirar um CID ou um medicamento que estava na guia em andamento.
+  if (R) { if (R.cid && !B.cids[R.cid]) R.cid = null; R.meds = (R.meds || []).filter(it => MED[it.c]); }
   let tela = 'inicio', historico = [], ui = { buscaCnes: '', buscaPac: '', buscaCid: '', modoDiag: 'cid', medAberto: null, buscaMed: '', dadosAbertos: false, pacienteVer: null, pdf: null, pdfNome: '' };
   const salvar = () => { if (R) store.gravar(K.rascunho, R); };
   let tSalvar; const salvarDepois = () => { clearTimeout(tSalvar); tSalvar = setTimeout(salvar, 250); };
@@ -223,7 +226,7 @@
     const tem = k => resp[k] !== undefined && resp[k] !== '' && resp[k] !== null;
     return cur.anamnese.filter(a => tem(a.se)).map(a => a.texto
       .replace(/\{(\w+)\?((?:[^{}]|\{\w+\})*)\}/g, (m, k, dentro) => tem(k) ? dentro : '')
-      .replace(/(\(?)\{(\w+)\}/g, (m, par, k) => par + rotulo(k, resp[k], par === '('))
+      .replace(/(\(?)\{(\w+)\}/g, (m, par, k, pos, tudo) => par + rotulo(k, resp[k], par === '(' || /[\p{L},] $/u.test(tudo.slice(0, pos))))
       .replace(/\s+\./g, '.').replace(/\s{2,}/g, ' ')).join(' ');
   }
 
@@ -288,7 +291,6 @@
   function precisaEndereco() { return R.meds.some(it => recDe(MED[it.c]) === 'especial'); }
   function pendencias() {
     const p = [], a = [];
-    if (!perfilOk()) p.push({ t: 'Complete seu cadastro (nome, CRM, UF, endereço do consultório, CNS e CNES)', alvo: 'perfil' });
     const pa = R.paciente, c = R.clinica;
     if (!pa.nome.trim()) p.push({ t: 'Nome do paciente', alvo: 'sec-paciente' });
     if (!R.cid) p.push({ t: 'Diagnóstico (CID-10)', alvo: 'sec-diag' });
@@ -310,12 +312,37 @@
     if (pa.preenchidoPor === 'outro' && (!pa.outroNome.trim() || !cpfValido(pa.outroCpf))) p.push({ t: 'Nome e CPF de quem preenche', alvo: 'sec-dados' });
     if (pa.doc && (pa.docTipo === 'cpf' ? !cpfValido(pa.doc) : !cnsValido(pa.doc))) p.push({ t: `${pa.docTipo === 'cpf' ? 'CPF' : 'CNS'} do paciente inválido`, alvo: 'sec-dados' });
     if (precisaEndereco() && !pa.endereco.trim()) p.push({ t: 'Endereço do paciente (exigido na receita de controle especial)', alvo: 'sec-dados' });
+    // O cadastro vem por último: dá para montar a guia inteira antes de preenchê-lo.
+    if (!perfilOk()) p.push({ t: 'Complete seu cadastro (nome, CRM, UF, endereço do consultório, CNS e CNES)', alvo: 'perfil' });
     if (c.anamnese.length > 900) a.push({ t: 'Anamnese longa: a letra ficará pequena no formulário.', alvo: 'sec-anamnese' });
     const pc = pcdtPrincipal(), cur = pc && CUR[pc];
     if (cur) { const av = avaliarCurado(cur, c.respostas || {}); if (av && av.status === 'fora') a.push({ t: `Escores fora da faixa do PCDT para ${av.esquema.nome} (p. ${av.esquema.pagina}).`, alvo: 'sec-anamnese' }); }
     const c1 = new Set(R.meds.filter(it => { const m = MED[it.c]; return m.ctl && m.ctl.rec === 'especial'; }).map(it => MED[it.c].ctl.sub));
     if (c1.size > 3) a.push({ t: 'Mais de 3 substâncias de controle especial: serão geradas receitas separadas (art. 57 da Portaria 344/1998).', alvo: 'sec-med' });
     return { p, a };
+  }
+
+  /* ---- andamento da guia e documentos que o paciente leva ---- */
+  const ETAPAS = [['sec-paciente', 'Paciente'], ['sec-diag', 'Diagnóstico'], ['sec-med', 'Medicamento'], ['sec-anamnese', 'Anamnese'], ['sec-dados', 'Dados do paciente'], ['perfil', 'Seu cadastro']];
+  function andamento(pend) {
+    const faltam = ETAPAS.filter(([id]) => pend.some(x => x.alvo === id));
+    return { feitas: ETAPAS.length - faltam.length, total: ETAPAS.length, proxima: faltam.length ? faltam[0][1] : '' };
+  }
+  function opcoesLevar() {
+    const pc = pcdtPrincipal(), cur = pc && CUR[pc], sel = cur ? substanciasSelecionadas(cur) : [];
+    if (cur) return cur.checklist.filter(x => x.levar && (!x.substancia || sel.includes(x.substancia))).map(x => ({ t: x.levar, padrao: x.tipo === 'obrigatorio' || x.tipo === 'condicional' }));
+    return pc && P[pc] ? P[pc].termos.map(x => ({ t: x.termo, padrao: false })) : [];
+  }
+  const levaMarcado = o => { const v = (R.levar || {})[o.t]; return v == null ? o.padrao : v; };
+  function relacaoDaGuia(semData, data) {
+    const pc = pcdtPrincipal(), p = pc && P[pc], recs = receitasDaGuia(), pa = R.paciente;
+    const notif = R.meds.filter(it => recDe(MED[it.c]).startsWith('notif'));
+    const guia = ['LME assinado e carimbado pelo médico', ...(recs.length ? ['Receita médica' + (recs.some(r => r.tipo === 'especial') ? ', nas 2 vias quando for de controle especial' : '')] : []), ...notif.map(it => REC[recDe(MED[it.c])][0] + ' de ' + MED[it.c].n.split(' (')[0]),
+      ...(p && p.ter && R.incluirTer !== false ? ['Termo de Esclarecimento assinado'] : []), ...exigidos().filter(x => x.res || x.regra.tipo !== 'recomendado').map(x => x.def.nome)];
+    const exames = [...opcoesLevar().filter(levaMarcado).map(o => o.t), ...String(R.levarOutros || '').split(/\n|;/).map(s => s.trim()).filter(Boolean)];
+    const notas = ['A lista de documentos pessoais e de exames pode mudar em cada estado. Confirme com a farmácia antes de ir.', `Este LME vale para ${R.meses} ${R.meses === 1 ? 'mês' : 'meses'} de tratamento. Marque a consulta de renovação antes de terminar.`];
+    if (!semData && data) notas.push('Previsão de término: ' + dataBr(REN.fim({ dataEmissao: data, snap: { meses: R.meses } })) + '.');
+    return { paciente: pa.nome.trim(), blocos: [{ titulo: 'Papéis desta consulta', itens: guia }, { titulo: 'Exames e laudos', itens: exames }, { titulo: 'Documentos pessoais', itens: ['Documento com foto e CPF', 'Cartão Nacional de Saúde (cartão SUS)', 'Comprovante de residência'] }], notas };
   }
 
   /* ================= componentes ================= */
@@ -343,10 +370,11 @@
       titulo: 'LME Pronto', raiz: true,
       html: `<div class="titulo-grande">Guias do Componente Especializado</div>
         <p class="subtitulo">LME no modelo oficial, com o receituário pronto e as exigências do PCDT.</p>
-        ${!perfilOk() ? `<div class="aviso info"><b>Cadastre-se uma vez.</b> Nome completo, CRM, RQE, endereço do consultório, CNS e CNES entram em todas as guias e receitas. <button class="link" data-ir="perfil">Fazer cadastro</button></div>` : ''}
+        ${!perfilOk() ? `<div class="aviso info">Você já pode montar uma guia. O cadastro só é pedido na hora de gerar o PDF.<div style="display:flex;gap:20px;flex-wrap:wrap"><button class="link" data-acao="exemplo">Ver um exemplo pronto</button><button class="link" data-ir="perfil">Fazer cadastro</button></div></div>` : ''}
         ${temRasc ? `<div class="cartao"><span class="mini">Guia em andamento</span><p style="margin:4px 0 12px">${esc([R.paciente.nome, R.cid && cidFmt(R.cid), R.meds.map(i => MED[i.c].n.split(' (')[0]).join(', ')].filter(Boolean).join(' · '))}</p>
           <div style="display:flex;gap:10px"><button class="botao" data-ir="guia">Continuar</button><button class="botao perigo" data-acao="descartar">Descartar</button></div></div>` : ''}
         <button class="botao" data-acao="nova" style="margin-bottom:18px">+ Nova guia</button>
+        ${painelRenovacoes()}
         ${modelosLme.length ? `<h2>Modelos de LME</h2><p class="mini" style="margin:-4px 4px 8px">Toque para começar a guia já preenchida. Falta só o paciente.</p><div class="lista">${ordenarModelos().slice(0, 5).map(m => linhaModelo(m)).join('')}${modelosLme.length > 5 ? '<button class="item" data-ir="modelosLme"><span class="corpo"><span class="t">Ver todos os modelos (' + modelosLme.length + ')</span></span><span class="seta"></span></button>' : ''}</div>` : ''}
         <h2>Paciente que voltou</h2>
         <div class="ac"><label class="campo" style="margin:0"><span class="sr">Buscar paciente</span><input type="search" id="buscaPacInicio" data-ac="pacInicio" placeholder="Buscar paciente pelo nome" value="${esc(ui.buscaPac)}" autocomplete="off"></label>
@@ -355,10 +383,31 @@
         <h2>Ajustes</h2><div class="lista">
           ${modelosLme.length ? `<button class="item" data-ir="modelosLme"><span class="corpo"><span class="t">Modelos de LME</span><span class="s">${modelosLme.length} salvo${modelosLme.length > 1 ? 's' : ''} · ver e remover</span></span><span class="seta"></span></button>` : ''}
           <button class="item" data-ir="perfil"><span class="corpo"><span class="t">Cadastro do médico</span><span class="s">${esc(perfil.nome || 'não cadastrado')}</span></span><span class="seta"></span></button>
-          <div class="item" style="cursor:default"><span class="corpo"><span class="t">Base SIGTAP ${esc(B.competencia.slice(4))}/${esc(B.competencia.slice(0, 4))}</span><span class="s">${B.medicamentos.length} apresentações · ${Object.keys(P).length} PCDTs · listas de controle da RDC 999/2025</span></span></div></div>
+          <button class="item" data-ir="ajustes"><span class="corpo"><span class="t">Segurança, avisos e backup</span><span class="s">Face ID, lembrete de renovação, cópia dos dados</span></span><span class="seta"></span></button>
+          <button class="item" data-ir="ajustes"><span class="corpo"><span class="t">Base SIGTAP ${esc(B.competencia.slice(4))}/${esc(B.competencia.slice(0, 4))}</span><span class="s">${B.medicamentos.length} apresentações · ${Object.keys(P).length} PCDTs · listas de controle da RDC 999/2025</span></span><span class="seta"></span></button></div>
         <p class="mini" style="padding:0 4px">Ferramenta de apoio ao preenchimento. Não substitui o julgamento clínico nem a conferência do PCDT vigente.</p>`
     };
   };
+  function painelRenovacoes() {
+    const l = REN.painel(guias); if (!l.length) return '';
+    const quando = x => x.faltam < 0 ? `terminou há ${-x.faltam} dia${x.faltam === -1 ? '' : 's'}` : x.faltam === 0 ? 'termina hoje' : `termina em ${x.faltam} dia${x.faltam === 1 ? '' : 's'}`;
+    return `<h2>Renovações (${l.length})</h2><div class="lista">${l.slice(0, ui.todasRenov ? 200 : 5).map(x => `<div class="item renov"><span class="corpo"><span class="t">${esc(x.guia.snap.paciente.nome)}</span><span class="s">${esc(cidFmt(x.guia.snap.cid))} · ${esc(x.guia.snap.meds.map(i => (MED[i.c] || i.info || { n: '' }).n.split(' (')[0]).join(', '))}</span>
+        <span class="s ${x.faltam < 0 ? 'perigo-txt' : ''}">${quando(x)}${x.estimada ? ' (estimado: guia sem data)' : ''}</span>
+        <span class="renov-acoes"><button class="link" data-acao="repetir" data-gid="${esc(x.guia.id)}">Renovar</button><button class="link" data-acao="naoRenovar" data-gid="${esc(x.guia.id)}">Não vai renovar</button></span></span></div>`).join('')}
+      ${l.length > 5 && !ui.todasRenov ? `<button class="item" data-acao="todasRenov"><span class="corpo"><span class="t">Ver todas (${l.length})</span></span><span class="seta"></span></button>` : ''}</div>`;
+  }
+  T.ajustes = () => ({
+    titulo: 'Ajustes',
+    html: `<h2>Segurança</h2><div class="cartao">${NAT.temTrava() ? chips('ajustes.trava', [['true', 'Ligada'], ['false', 'Desligada']], 'Pedir ' + NAT.nomeTrava() + ' ao abrir') : '<p class="pequeno" style="margin:0">A trava de abertura funciona no iPhone e no iPad com Face ID, Touch ID ou código ativado.</p>'}</div>
+      <h2>Lembrete de renovação</h2><div class="cartao">${chips('ajustes.avisoDias', [[0, 'Desligado'], [15, '15 dias antes'], [30, '30 dias antes']], 'Avisar no iPhone quando um LME estiver terminando')}<p class="mini" style="margin:0">O aviso não mostra o nome do paciente.</p></div>
+      <h2>Backup</h2><div class="cartao"><p class="pequeno">O arquivo sai cifrado com a senha que você escolher. Guarde a senha: sem ela, não é possível recuperar os dados.</p>
+        <label class="campo"><span class="rot">Senha do backup</span><input type="password" id="senhaBackup" autocomplete="off" placeholder="Pelo menos 8 caracteres"></label>
+        <button class="botao sec" data-acao="fazerBackup">Fazer backup</button>
+        <button class="botao sec" data-acao="restaurarBackup" style="margin-top:10px">Restaurar backup</button></div>
+      <h2>Base SIGTAP</h2><div class="cartao"><p class="pequeno">Em uso: ${esc(B.competencia.slice(4))}/${esc(B.competencia.slice(0, 4))}. A atualização muda as quantidades máximas, os CIDs aceitos e os medicamentos retirados. Medicamento novo entra com a próxima versão do app. Nenhum dado seu é enviado.</p>
+        <button class="botao sec" data-acao="atualizarBase">Verificar atualização</button></div>
+      <h2>Outros apps do autor</h2><div class="lista">${NAT.APPS.map(a => `<a class="item" href="${a[2]}" target="_blank" rel="noopener"><span class="corpo"><span class="t">${esc(a[0])}</span><span class="s">${esc(a[1])}</span></span><span class="seta"></span></a>`).join('')}</div>`
+  });
   function linhaGuia(g) {
     const s = g.snap; const meds = s.meds.map(i => (MED[i.c] ? MED[i.c].n.split(' (')[0] : '')).join(', ');
     return `<button class="item guia-linha" data-acao="verPaciente" data-pid="${esc(g.pacienteId)}"><span class="corpo"><span class="t">${esc(s.paciente.nome)}</span><span class="s"><b>${esc(cidFmt(s.cid))}</b> · ${esc(meds)} · ${esc(new Date(g.emitidaEm).toLocaleDateString('pt-BR'))}${g.semData ? ' (sem data)' : ''}</span></span><span class="seta"></span></button>`;
@@ -494,7 +543,7 @@
     sincronizarCurados();
     const pa = R.paciente, c = R.clinica, cid = R.cid && B.cids[R.cid];
     const pc = pcdtPrincipal(), p = pc && P[pc], cur = pc && CUR[pc];
-    const { p: pend } = pendencias();
+    const { p: pend } = pendencias(), and = andamento(pend);
     const okPac = !!pa.nome.trim(), okDiag = !!R.cid, okMed = R.meds.length && R.meds.every(it => !quantidades(it).some(x => x === ''));
     const okAn = !!c.anamnese.trim() && !!c.tratPrevio && (c.tratPrevio === 'nao' || c.tratRelato.trim());
     const okDados = !pendencias().p.some(x => x.alvo === 'sec-dados');
@@ -580,12 +629,15 @@
         ${chips('semData', [['false', 'Com a data de hoje (' + hoje() + ')'], ['true', 'Sem data']], 'Data no LME e na receita')}
         ${R.semData ? `<p class="mini">A data fica em branco para ser preenchida à mão. A receita de controle especial vale 30 dias a partir da data (art. 52 da Portaria 344/1998).</p>
           ${chips('vias', [[1, '1 conjunto'], [2, '2 conjuntos'], [3, '3 conjuntos']], 'Quantos conjuntos de LME e receita (para os próximos semestres)')}` : ''}
-        ${p && p.ter ? chips('incluirTer', [['true', 'Incluir o Termo de Esclarecimento'], ['false', 'Sem o Termo']], 'Termo de Esclarecimento e Responsabilidade') : ''}</section>`;
+        ${p && p.ter ? chips('incluirTer', [['true', 'Incluir o Termo de Esclarecimento'], ['false', 'Sem o Termo']], 'Termo de Esclarecimento e Responsabilidade') : ''}
+        ${chips('incluirRelacao', [['true', 'Incluir'], ['false', 'Não incluir']], 'Folha para o paciente: o que levar à farmácia')}
+        ${R.incluirRelacao !== false ? `${opcoesLevar().length ? `<span class="rotulo-mini">Exames e laudos que ele deve levar</span><div class="chips">${opcoesLevar().map((o, k) => `<button type="button" data-acao="levar" data-k="${k}" aria-pressed="${!!levaMarcado(o)}">${esc(o.t)}</button>`).join('')}</div>` : ''}
+          ${campo({ rot: 'Outros documentos ou exames', bind: 'levarOutros', placeholder: 'Separe com ponto e vírgula' })}` : ''}</section>`;
     }
     return {
       titulo: 'Nova guia',
       html: h,
-      rodape: `<span class="pend">${pend.length ? pend.length + ' pendência' + (pend.length > 1 ? 's' : '') : 'Pronto'}</span><button class="botao" data-acao="gerar">${pend.length ? 'Ver pendências' : 'Gerar guia em PDF'}</button>`
+      rodape: `<div class="andamento" role="status"><div class="barra"><i style="width:${Math.round(and.feitas / and.total * 100)}%"></i></div><span>${pend.length ? 'Falta: ' + esc(and.proxima) : 'Tudo preenchido'}</span></div><button class="botao" data-acao="gerar">${pend.length ? 'Continuar' : 'Gerar guia em PDF'}</button>`
     };
   };
   function blocoMed(it, i) {
@@ -647,7 +699,7 @@
         ${fora.length ? `<div class="aviso alerta"><b>Receita não incluída:</b> ${fora.map(it => esc(MED[it.c].n) + ' exige ' + esc(REC[recDe(MED[it.c])][0])).join('; ')}. Use o talonário numerado fornecido pela Vigilância Sanitária.</div>` : ''}
         <div class="titulo-grande" style="font-size:24px">O que o PCDT pede</div>
         ${p ? `<div class="cartao"><span class="mini">Protocolo Clínico e Diretrizes Terapêuticas</span><h3>${esc(p.titulo)}</h3><p class="pequeno">${esc(p.portaria || '')}</p><a class="link" href="${esc(p.url)}" target="_blank" rel="noopener">Abrir o PCDT oficial</a></div>` : '<div class="aviso alerta">PCDT não identificado automaticamente para este CID.</div>'}
-        ${cur ? `<div class="cartao">${cl.map(x => `<div class="check"><span class="marca ${x.tipo}" aria-hidden="true">${marca[x.tipo]}</span><div><b>${esc(x.item)}</b><br><span class="mini">${rotTipo[x.tipo]} · p. ${x.pagina}</span><p class="pequeno" style="margin:4px 0 0">${esc(x.fonte)}</p></div></div>`).join('')}<p class="mini" style="margin-top:8px">${esc(cur.revisao.status)}.</p></div>` : ''}
+        ${cur ? `<div class="cartao">${cl.map(x => `<div class="check"><span class="marca ${x.tipo}" aria-hidden="true">${marca[x.tipo]}</span><div><b>${esc(x.item)}</b><br><span class="mini">${rotTipo[x.tipo]} · ${/^\d/.test(String(x.pagina)) ? 'p. ' : ''}${x.pagina}</span><p class="pequeno" style="margin:4px 0 0">${esc(x.fonte)}</p></div></div>`).join('')}<p class="mini" style="margin-top:8px">${esc(cur.revisao.status)}.</p></div>` : ''}
         ${p ? blocoAutomatico(p, !!cur) : ''}
         <p class="mini">A documentação pessoal exigida pela farmácia (documento com foto, comprovante de residência, cartão SUS) varia entre os estados.</p>`,
       rodape: `<button class="botao sec" data-acao="irInicio">Início</button><button class="botao" data-acao="nova">Nova guia</button>`
@@ -690,14 +742,21 @@
     const el = ev.target.closest('[data-ir],[data-acao],[data-set]'); if (!el) return;
     if (el.dataset.set) {
       let v = el.dataset.valor; const cam = el.dataset.set;
-      if (/^(meses|vias|ajustes\.diasMes|ajustes\.mesesPadrao|perfil\.estabAtual)$/.test(cam)) v = +v;
-      if (/^(semData|incluirTer)$/.test(cam)) v = v === 'true';
+      if (/^(meses|vias|ajustes\.diasMes|ajustes\.mesesPadrao|ajustes\.avisoDias|perfil\.estabAtual)$/.test(cam)) v = +v;
+      if (/^(semData|incluirTer|incluirRelacao|ajustes\.trava)$/.test(cam)) v = v === 'true';
       setar(cam, v);
       if (/^meds\.\d+\.(dose|freq|via)$/.test(cam)) { const it = R.meds[+cam.split('.')[1]]; it.manual = it.manual && !calculavel(MED[it.c]); }
       if (cam === 'paciente.docTipo') setar('paciente.doc', '');
+      if (cam === 'incluirRelacao') setar('ajustes.incluirRelacao', v);
+      if (cam === 'ajustes.avisoDias') {
+        rerender(); const r = await REN.agendar(guias, v, true);
+        if (r === 'negado') { setar('ajustes.avisoDias', 0); rerender(); toast('Permita as notificações do LME Pronto nos Ajustes do iPhone.'); }
+        else if (r === 'indisponivel' && v) { setar('ajustes.avisoDias', 0); rerender(); toast('O lembrete só funciona no app instalado no iPhone.'); }
+        return;
+      }
       rerender(); return;
     }
-    if (el.dataset.ir) { if (el.dataset.ir === 'guia' && !perfilOk()) { toast('Complete o cadastro do médico primeiro.'); ir('perfil'); return; } ir(el.dataset.ir); return; }
+    if (el.dataset.ir) { ir(el.dataset.ir); return; }
     const a = el.dataset.acao;
     switch (a) {
       case 'voltar': voltar(); break;
@@ -707,14 +766,41 @@
         atualizarRodape(); toast('Falta preencher: ' + f.join(', ') + '.'); break;
       }
       case 'irInicio': historico = []; ir('inicio', false); break;
-      case 'nova': R = novaGuia(); salvar(); if (!perfilOk()) { toast('Complete o cadastro do médico primeiro.'); historico = ['inicio', 'guia']; ir('perfil', false); } else { historico = ['inicio']; ir('guia', false); } setTimeout(() => { const n = document.querySelector('[data-bind="paciente.nome"]'); if (n) n.focus(); }, 50); break;
+      case 'nova': R = novaGuia(); salvar(); historico = ['inicio']; ir('guia', false); setTimeout(() => { const n = document.querySelector('[data-bind="paciente.nome"]'); if (n) n.focus(); }, 50); break;
       case 'descartar': if (confirmar(el, 'Toque de novo para descartar')) { R = null; store.apagar(K.rascunho); rerender(); } break;
       case 'verPaciente': ui.pacienteVer = el.dataset.pid; ui.buscaPac = ''; ir('paciente'); break;
       case 'novaParaPaciente': R = novaGuia(); carregarPaciente(el.dataset.pid); historico = ['inicio']; ir('guia', false); break;
       case 'escolherPaciente': carregarPaciente(el.dataset.pid); rerender(); toast('Dados do paciente carregados.'); break;
-      case 'repetir': { const g = guias.find(x => x.id === el.dataset.gid); R = Object.assign(copia(g.snap), { id: uid(), semData: g.semData, vias: g.vias || 1 }); if (pacientes[g.pacienteId]) R.paciente = Object.assign(pacienteVazio(), copia(pacientes[g.pacienteId])); R.pacienteId = g.pacienteId; salvar(); historico = ['inicio']; ir('guia', false); toast('Guia copiada. Confira e gere o PDF.'); break; }
+      case 'repetir': { const g = guias.find(x => x.id === el.dataset.gid); R = Object.assign(copia(g.snap), { id: uid(), semData: g.semData, vias: g.vias || 1 }); if (pacientes[g.pacienteId]) R.paciente = Object.assign(pacienteVazio(), copia(pacientes[g.pacienteId])); R.pacienteId = g.pacienteId; if (!B.cids[R.cid]) R.cid = null; salvar(); historico = ['inicio']; ir('guia', false); toast('Guia copiada. Confira e gere o PDF.'); break; }
       case 'reabrir': { const g = guias.find(x => x.id === el.dataset.gid); const salvo = R; R = copia(g.snap); try { const bytes = await montarPdf(g.semData, g.vias || 1, g.dataEmissao); entregar(bytes, nomeArquivo(g.snap.paciente.nome, g.dataEmissao)); } catch (e) { toast('Erro ao gerar o PDF: ' + e.message); } finally { R = salvo; } break; }
-      case 'excluirGuia': if (confirmar(el, 'Confirmar')) { guias = guias.filter(x => x.id !== el.dataset.gid); store.gravar(K.guias, guias); rerender(); } break;
+      case 'naoRenovar': if (confirmar(el, 'Toque de novo')) { const g = guias.find(x => x.id === el.dataset.gid); if (g) { g.semRenovacao = true; store.gravar(K.guias, guias); REN.agendar(guias, ajustes.avisoDias); } rerender(); } break;
+      case 'todasRenov': ui.todasRenov = true; rerender(); break;
+      case 'levar': { const o = opcoesLevar()[+el.dataset.k]; R.levar = R.levar || {}; R.levar[o.t] = !levaMarcado(o); salvar(); rerender(); break; }
+      case 'exemplo': await gerarExemplo(el); break;
+      case 'fazerBackup': {
+        const s = document.getElementById('senhaBackup').value; if (s.length < 8) { toast('Use uma senha com pelo menos 8 caracteres.'); break; }
+        salvar(); el.disabled = true;
+        try { const b = await window.LMEBackup.exportar(Object.values(K), s); await entregar(b, `Backup_LME_Pronto_${hoje().split('/').reverse().join('-')}.lmebackup`, 'application/octet-stream'); }
+        catch (e) { toast('Não foi possível fazer o backup.'); } finally { el.disabled = false; }
+        break;
+      }
+      case 'restaurarBackup': {
+        const s = document.getElementById('senhaBackup').value; if (!s) { toast('Digite a senha do backup primeiro.'); break; }
+        if ((guias.length || Object.keys(pacientes).length) && el.dataset.armado !== '1') { confirmar(el, 'Toque de novo: substitui os dados atuais'); break; }
+        const ent = document.createElement('input'); ent.type = 'file'; ent.className = 'sr';
+        ent.onchange = async () => {
+          const f = ent.files[0]; ent.remove(); if (!f) return;
+          try { clearTimeout(tSalvar); await window.LMEBackup.restaurar(Object.values(K), new Uint8Array(await f.arrayBuffer()), s); location.reload(); } catch (e) { toast(e.message); }
+        };
+        document.body.append(ent); ent.click(); break;
+      }
+      case 'atualizarBase': {
+        el.disabled = true; el.textContent = 'Verificando…';
+        const r = await window.LMEBaseSigtap.verificar(BASE_APP, B); el.disabled = false; el.textContent = 'Verificar atualização';
+        if (!r.ok || r.igual) { toast(r.msg); break; }
+        salvar(); toast(`Base ${r.competencia.slice(4)}/${r.competencia.slice(0, 4)} instalada.`); setTimeout(() => location.reload(), 1200); break;
+      }
+      case 'excluirGuia': if (confirmar(el, 'Confirmar')) { guias = guias.filter(x => x.id !== el.dataset.gid); store.gravar(K.guias, guias); REN.agendar(guias, ajustes.avisoDias); rerender(); } break;
       case 'modoDiag': ui.modoDiag = ui.modoDiag === 'cid' ? 'med' : 'cid'; ui.buscaCid = ''; ui.medDiag = null; rerender(); setTimeout(() => { const b = document.getElementById('buscaCid'); if (b) b.focus(); }, 30); break;
       case 'medDiag': { const m = MED[el.dataset.med]; if (m.cids.length === 1) escolherCid(m.cids[0], m.c); else { ui.medDiag = m.c; document.getElementById('ac-medDiag').innerHTML = listaMedDiag(ui.buscaCid); } break; }
       case 'escolherCid': escolherCid(el.dataset.cid, el.dataset.med); setTimeout(() => rolarPara('sec-med'), 60); break;
@@ -740,7 +826,7 @@
       case 'abrirDados': ui.dadosAbertos = true; rerender(); break;
       case 'fecharDados': ui.dadosAbertos = false; rerender(); break;
       case 'gerar': await gerar(); break;
-      case 'abrirPdf': entregar(ui.pdf, ui.pdfNome); break;
+      case 'abrirPdf': await entregar(ui.pdf, ui.pdfNome); NAT.pedirAvaliacao(guias.length); break;
       case 'escolherCnes': {
         const x = hospCnes(el.dataset.cnes); const est = perfil.estabelecimentos[perfil.estabAtual || 0];
         if (x && est) { est.cnes = x[0]; est.nome = x[1]; store.gravar(K.perfil, perfil); ui.buscaCnes = ''; rerender(); toast('CNES ' + x[0] + ' preenchido.'); }
@@ -756,7 +842,7 @@
       }
       case 'removerModelo': if (confirmar(el, 'Toque de novo')) { modelosLme = modelosLme.filter(x => x.id !== el.dataset.mid); store.gravar(K.modelosLme, modelosLme); rerender(); toast('Modelo removido.'); } break;
       case 'addEstab': perfil.estabelecimentos.push({ cnes: '', nome: '' }); perfil.estabAtual = perfil.estabelecimentos.length - 1; store.gravar(K.perfil, perfil); rerender(); break;
-      case 'apagarTudo': if (confirmar(el, 'Toque de novo para apagar tudo')) { Object.values(K).forEach(store.apagar); perfil = copia(perfilPadrao); ajustes = copia(ajustesPadrao); pacientes = {}; guias = []; modelos = { cid: {}, med: {} }; posologias = {}; modelosLme = []; R = null; historico = []; ir('inicio', false); toast('Dados apagados.'); } break;
+      case 'apagarTudo': if (confirmar(el, 'Toque de novo para apagar tudo')) { Object.values(K).forEach(store.apagar); perfil = copia(perfilPadrao); ajustes = copia(ajustesPadrao); pacientes = {}; guias = []; modelos = { cid: {}, med: {} }; posologias = {}; modelosLme = []; R = null; REN.agendar([], 0); historico = []; ir('inicio', false); toast('Dados apagados.'); } break;
     }
   });
   let tRender;
@@ -798,7 +884,12 @@
     atualizarRodape();
   });
   document.addEventListener('focusout', () => { if (tela === 'perfil') { sincronizarCampos(); setTimeout(atualizarRodape, 0); } });
-  function atualizarRodape() { const r = document.querySelector('.rodape > div'); if (!r || !T[tela]) return; const t = T[tela](); if (t.rodape && r.innerHTML !== t.rodape) r.innerHTML = t.rodape; }
+  function atualizarRodape() { const r = document.querySelector('.rodape > div'); if (!r || !T[tela]) return; const t = T[tela](); if (!t.rodape || r.innerHTML === t.rodape) return;
+    // Troca o texto sem recriar o botão: recriá-lo ao sair de um campo fazia o primeiro toque se perder.
+    const novo = document.createElement('div'); novo.innerHTML = t.rodape; const a = [...r.children], b = [...novo.children];
+    if (a.length !== b.length || a.some((x, i) => x.tagName !== b[i].tagName || x.dataset.acao !== b[i].dataset.acao)) { r.innerHTML = t.rodape; return; }
+    a.forEach((x, i) => { if (x.className !== b[i].className) x.className = b[i].className; if (x.innerHTML !== b[i].innerHTML) x.innerHTML = b[i].innerHTML; });
+  }
 
   /* ================= geração ================= */
   function nomeArquivo(nome, data) { const n = (nome || 'paciente').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, ''); return `Guia_LME_${n}_${(data || hoje()).replace(/\//g, '-')}.pdf`; }
@@ -842,6 +933,7 @@
       lme: dadosLME(semData, data),
       receitas: receitasDaGuia(),
       anexos: anexosDaGuia(semData ? '' : data),
+      relacao: R.incluirRelacao ? relacaoDaGuia(semData, data) : null,   // guias antigas, sem este campo, saem como foram emitidas
       receitaDados: { data: semData ? '' : data, paciente: { nome: pa.nome.trim(), endereco: pa.endereco }, medico: { nome: perfil.nome, crm: perfil.crm, uf: perfil.uf.toUpperCase(), rqe: perfil.rqe, especialidade: perfil.especialidade, endereco: perfil.endereco, cidade: perfil.cidade, ufEndereco: (perfil.ufEndereco || '').toUpperCase(), telefone: perfil.telefone } },
       ter: p && p.ter && R.incluirTer !== false ? { texto: p.ter, dados: { paciente: pa.nome.trim(), medico: perfil.nome, crm: perfil.crm, uf: perfil.uf.toUpperCase(), cnsPaciente: pa.docTipo === 'cns' ? pa.doc : '', responsavel: pa.incapaz === 'sim' ? pa.responsavel : '', substancias: subs }, meta: { titulo: p.titulo, portaria: p.portaria } } : null
     });
@@ -858,6 +950,18 @@
     R.meds.forEach(it => { if (it.manual) return; const p = { dose: it.dose, freq: it.freq, via: it.via }; const l = (posologias[it.c] || []).filter(x => !(x.dose === p.dose && x.freq === p.freq && x.via === p.via)); l.unshift(p); posologias[it.c] = l.slice(0, 5); });
     store.gravar(K.posologias, posologias);
   }
+  async function gerarExemplo(bt) {
+    const salvo = { R, perfil }; bt.disabled = true;
+    try {
+      const cid = B.cids.G301 ? 'G301' : Object.keys(B.cids)[0], med = medsDoCid(cid).find(m => /donepezila/i.test(m.n)) || medsDoCid(cid)[0];
+      perfil = Object.assign(copia(perfilPadrao), { nome: 'Nome do Médico', crm: '0000', uf: 'AP', endereco: 'Rua de Exemplo, 100', cidade: 'Macapá', ufEndereco: 'AP', estabelecimentos: [{ cnes: '0000000', nome: 'Hospital de Exemplo' }] });
+      R = Object.assign(novaGuia(), { cid, meses: 6, incluirTer: false, incluirRelacao: true });
+      Object.assign(R.paciente, { nome: 'Paciente de Exemplo', mae: 'Mãe de Exemplo', peso: '70', altura: '165', raca: 'sem_informacao' });
+      R.meds = [Object.assign({ c: med.c, manual: false, quantidades: [] }, { dose: '1', freq: '1d', via: 'oral' })];
+      Object.assign(R.clinica, { diagnostico: B.cids[cid].n, anamnese: 'Texto de demonstração. Aqui entra o resumo clínico escrito pelo médico.', tratPrevio: 'nao' });
+      await entregar(await window.LMEPDF.carimbarExemplo(await montarPdf(false, 1, hoje())), 'Exemplo_LME_Pronto.pdf');
+    } catch (e) { toast('Não foi possível gerar o exemplo.'); } finally { R = salvo.R; perfil = salvo.perfil; bt.disabled = false; }
+  }
   async function gerar() {
     const { p } = pendencias();
     if (p.length) { toast(p[0].t); if (p[0].alvo === 'perfil') ir('perfil'); else { if (p[0].alvo === 'sec-dados') { ui.dadosAbertos = true; rerender(); } rolarPara(p[0].alvo); } return; }
@@ -869,8 +973,9 @@
       const snap = copia(R); snap.meds.forEach(it => { it.info = copia(MED[it.c]); });   // guarda o medicamento junto, caso o código saia do SIGTAP
       const g = { id: uid(), pacienteId: R.pacienteId, emitidaEm: new Date().toISOString(), dataEmissao: data, semData: !!R.semData, vias: R.semData ? R.vias : 1, snap };
       guias.push(g); if (!store.gravar(K.guias, guias)) toast('Armazenamento cheio: exclua guias antigas.');
+      REN.agendar(guias, ajustes.avisoDias);
       const recs = receitasDaGuia();
-      ui.pdfResumo = `O PDF contém ${g.vias > 1 ? g.vias + ' conjuntos de ' : ''}LME${recs.length ? ' + ' + recs.map(r => r.tipo === 'especial' ? 'receita de controle especial (2 vias)' : 'receita').join(' + ') : ''}${pcdtPrincipal() && P[pcdtPrincipal()].ter && R.incluirTer !== false ? ' + Termo de Esclarecimento' : ''}${exigidos().filter(x => x.res).map(x => ' + ' + x.def.sigla).join('')}.`;
+      ui.pdfResumo = `O PDF contém ${g.vias > 1 ? g.vias + ' conjuntos de ' : ''}LME${recs.length ? ' + ' + recs.map(r => r.tipo === 'especial' ? 'receita de controle especial (2 vias)' : 'receita').join(' + ') : ''}${pcdtPrincipal() && P[pcdtPrincipal()].ter && R.incluirTer !== false ? ' + Termo de Esclarecimento' : ''}${R.incluirRelacao ? ' + folha do paciente' : ''}${exigidos().filter(x => x.res).map(x => ' + ' + x.def.sigla).join('')}.`;
       salvar(); ir('pronto');
     } catch (e) { console.error(e); toast('Não foi possível gerar o PDF: ' + e.message); if (bt) { bt.disabled = false; bt.textContent = 'Gerar guia em PDF'; } }
   }
@@ -883,25 +988,27 @@
     try { await Share.share({ title: nome, files: [r.uri] }); } catch (e) { /* compartilhamento cancelado */ }
     return true;
   }
-  async function entregar(bytes, nome) {
+  async function entregar(bytes, nome, tipo = 'application/pdf') {
     if (!bytes) { toast('Gere o documento novamente.'); return; }
     try { if (await entregarNativo(bytes, nome)) return; } catch (e) { toast('Não foi possível abrir o compartilhamento: ' + e.message); return; }
     const dl = await downloadsP;
     if (dl) {
-      try { await dl.save({ filename: nome, data: new Blob([bytes], { type: 'application/pdf' }) }); toast('PDF pronto.'); }
+      try { await dl.save({ filename: nome, data: new Blob([bytes], { type: tipo }) }); toast('Arquivo pronto.'); }
       catch (e) { const c = e && e.code; if (c === 'declined') toast('Salvamento cancelado.'); else if (c === 'rate_limited') toast('Aguarde um instante e toque de novo.'); else if (c === 'host_unavailable') toast('Este app não salva arquivos. Abra o link no navegador para salvar o PDF.'); else toast('Não foi possível entregar o PDF (' + (c || 'erro') + ').'); }
       return;
     }
     try {
       const h = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.compartilharPDF;
-      if (h) { let s = ''; const u = new Uint8Array(bytes); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); h.postMessage({ nome, base64: btoa(s) }); return; }
+      if (h && tipo === 'application/pdf') { let s = ''; const u = new Uint8Array(bytes); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); h.postMessage({ nome, base64: btoa(s) }); return; }
     } catch (e) { /* segue para o compartilhamento web */ }
-    const blob = new Blob([bytes], { type: 'application/pdf' });
-    const arq = typeof File === 'function' ? new File([blob], nome, { type: 'application/pdf' }) : null;
+    const blob = new Blob([bytes], { type: tipo });
+    const arq = typeof File === 'function' ? new File([blob], nome, { type: tipo }) : null;
     if (arq && navigator.canShare && navigator.canShare({ files: [arq] })) { navigator.share({ files: [arq], title: nome }).catch(() => { /* cancelado */ }); return; }
     const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
 
   window.LMEApp = { estado: () => ({ R, perfil, ajustes, tela, guias, pacientes, modelos, posologias, modelosLme }), quantidades: it => quantidades(it), textoPosologia, receitasDaGuia, pendencias, pdf: () => ui.pdf, cnsValido };
   render();
+  REN.agendar(guias, ajustes.avisoDias);
+  NAT.iniciarTrava(() => ajustes.trava !== false && Object.keys(pacientes).length > 0).then(() => { if (tela === 'ajustes') rerender(); });
 })();

@@ -256,3 +256,19 @@ input, select, textarea { font-size: max(16px, 1em) !important; }
 .modelo-linha { cursor: default; }
 .modelo-usar { border: 0; background: none; color: inherit; font: inherit; text-align: left; padding: 0; cursor: pointer; }
 .perigo-txt { color: var(--erro); flex: none; }
+
+/* trava */
+.trava { position: fixed; inset: 0; z-index: 100; background: var(--fundo); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; }
+.trava h2 { text-transform: none; letter-spacing: 0; font-size: 22px; color: var(--texto); margin: 0; }
+.trava .botao { max-width: 320px; }
+
+/* renovações, andamento da guia e links */
+.renov { cursor: default; }
+.renov .s.perigo-txt { color: var(--erro); }
+.renov-acoes { display: flex; gap: 24px; } .renov-acoes .link { min-height: 44px; }
+.renov-acoes .confirmar { border-radius: 10px; padding: 6px 12px; }
+.andamento { flex: 0 0 38%; min-width: 0; align-self: center; font-size: 14px; color: var(--texto-2); line-height: 1.25; }
+.andamento .barra { height: 6px; border-radius: 3px; background: var(--linha); overflow: hidden; margin-bottom: 6px; }
+.andamento .barra i { display: block; height: 100%; background: var(--ok); transition: width .25s ease; }
+a.item { text-decoration: none; }
+input[type=password] { width: 100%; font: inherit; color: var(--texto); background: var(--cartao); border: 1px solid var(--linha); border-radius: 12px; padding: 12px 14px; min-height: 48px; appearance: none; -webkit-appearance: none; }
