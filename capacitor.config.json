@@ -6,6 +6,7 @@
     "contentInset": "never",
     "backgroundColor": "#f2f2f7",
     "limitsNavigationsToAppBoundDomains": false,
-    "scheme": "LME Pronto"
+    "scheme": "LME Pronto",
+    "zoomEnabled": true
   }
 }

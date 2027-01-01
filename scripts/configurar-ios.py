@@ -9,6 +9,7 @@ p = app / 'Info.plist'; d = plistlib.loads(p.read_bytes())
 d['CFBundleDisplayName'] = nome
 d['CFBundleDevelopmentRegion'] = 'pt-BR'
 d['ITSAppUsesNonExemptEncryption'] = False          # sem criptografia além da do sistema: dispensa a pergunta de exportação a cada envio
+d['NSFaceIDUsageDescription'] = 'O Face ID protege os dados dos pacientes guardados neste aparelho.'
 d['UIRequiredDeviceCapabilities'] = ['arm64']
 d['UISupportedInterfaceOrientations'] = ['UIInterfaceOrientationPortrait']
 d['UIStatusBarStyle'] = 'UIStatusBarStyleDefault'

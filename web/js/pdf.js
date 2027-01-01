@@ -363,6 +363,29 @@
     });
   }
 
+  /* ---------- Folha do paciente: o que levar à farmácia ---------- */
+  // f = { paciente, blocos: [{ titulo, itens: [] }], notas: [] }
+  async function folhaRelacao(doc, f) {
+    const fn = await doc.embedFont(StandardFonts.Helvetica), fb = await doc.embedFont(StandardFonts.HelveticaBold);
+    const A4 = [595.28, 841.89], M = 56, larg = A4[0] - 2 * M; let pg, y;
+    const nova = () => { pg = doc.addPage(A4); y = A4[1] - M; }; nova();
+    const garantir = h => { if (y - h < M) nova(); };
+    const texto = (t, fonte, tam, x = M) => { for (const l of quebrar(t, fonte, tam, larg - (x - M))) { garantir(tam + 5); pg.drawText(l, { x, y: y - tam, size: tam, font: fonte, color: PRETO }); y -= tam + 5; } };
+    texto('O que levar à farmácia', fb, 20); y -= 4; texto('Paciente: ' + (f.paciente || ''), fn, 13); y -= 10;
+    for (const b of f.blocos.filter(x => x.itens.length)) {
+      garantir(60); texto(b.titulo, fb, 14); y -= 4;
+      for (const it of b.itens) { garantir(24); pg.drawRectangle({ x: M, y: y - 13, width: 12, height: 12, borderColor: PRETO, borderWidth: 1 }); texto(it, fn, 13, M + 22); y -= 5; }
+      y -= 10;
+    }
+    for (const t of f.notas) { texto(t, fn, 13); y -= 6; }
+  }
+  /* Carimba todas as páginas da guia de demonstração. */
+  async function carimbarExemplo(bytes) {
+    const d = await PDFDocument.load(bytes), fb = await d.embedFont(StandardFonts.HelveticaBold);
+    for (const p of d.getPages()) { const { width: w, height: h } = p.getSize(); p.drawText('EXEMPLO SEM VALIDADE', { x: w * .14, y: h * .24, size: Math.min(w, h) * .085, font: fb, color: rgb(.75, .1, .1), opacity: .28, rotate: PDFLib.degrees(Math.atan2(h * .55, w) * 180 / Math.PI) }); }
+    return d.save();
+  }
+
   /* ---------- Ficha de Investigação das Hepatites Virais (SINAN), preenchida sobre o formulário oficial ---------- */
   function bytesB64(b64) { const bin = atob(b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
   async function fichaSinanHepatites(doc, d) {
@@ -437,9 +460,13 @@
         (await final.copyPages(a, a.getPageIndices())).forEach(x => final.addPage(x));
       }
     }
+    if (p.relacao) {
+      const r = await PDFDocument.create(); await folhaRelacao(r, p.relacao);
+      (await final.copyPages(r, r.getPageIndices())).forEach(x => final.addPage(x));
+    }
     final.setTitle(seguro('LME - ' + (p.lme.paciente || 'paciente'))); final.setProducer('LME Pronto'); final.setCreator('LME Pronto');
     return await final.save();
   }
 
-  window.LMEPDF = { gerarPacote, extenso, seguro, preencherTer, paragrafos, folhaInstrumento, fichaSinanHepatites };
+  window.LMEPDF = { gerarPacote, extenso, seguro, preencherTer, paragrafos, folhaInstrumento, fichaSinanHepatites, carimbarExemplo };
 })();
